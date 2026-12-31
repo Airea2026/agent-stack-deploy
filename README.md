@@ -9,6 +9,16 @@ One command to wire an MCP server into your AI client — and one command to smo
 
 ## Quick start (free starter recipes)
 
+Published on npm — no clone needed:
+
+```sh
+npx agent-stack-deploy list
+npx agent-stack-deploy add filesystem --client=claude --set dirs=.
+npx agent-stack-deploy verify filesystem --set dirs=.
+```
+
+Or run from a local clone:
+
 ```sh
 git clone https://github.com/Airea2026/agent-stack-deploy.git
 cd agent-stack-deploy
@@ -35,12 +45,14 @@ Merging is non-destructive: other servers and top-level keys in your config are 
 ## Commands
 
 ```text
-agent-deploy list [--tier=free|pro] [--json]
-agent-deploy add <recipe> --client=<claude|cursor|vscode|claude-desktop|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
-agent-deploy remove <recipe> --client=<client> [--cwd=<dir>]
-agent-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
-agent-deploy doctor [--json]
+agent-stack-deploy list [--tier=free|pro] [--json]
+agent-stack-deploy add <recipe> --client=<claude|cursor|vscode|claude-desktop|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
+agent-stack-deploy remove <recipe> --client=<client> [--cwd=<dir>]
+agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
+agent-stack-deploy doctor [--json]
 ```
+
+`agent-deploy` is a short alias for the same binary.
 
 Required inputs are never guessed: pass them with `--set NAME=VALUE` (or answer the prompt when
 running in an interactive terminal). Secrets stay in your local config file; nothing is uploaded.

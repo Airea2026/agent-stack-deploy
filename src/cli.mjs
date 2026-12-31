@@ -10,11 +10,13 @@ import { VERSION } from "./version.mjs";
 const HELP = `agent-stack-deploy ${VERSION} — one command to wire an MCP server into your client and smoke-test it.
 
 Usage:
-  agent-deploy list [--tier=free|pro] [--json]
-  agent-deploy add <recipe> --client=<${Object.keys(CLIENTS).join("|")}|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
-  agent-deploy remove <recipe> --client=<${Object.keys(CLIENTS).join("|")}> [--cwd=<dir>]
-  agent-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
-  agent-deploy doctor [--json]
+  agent-stack-deploy list [--tier=free|pro] [--json]
+  agent-stack-deploy add <recipe> --client=<${Object.keys(CLIENTS).join("|")}|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
+  agent-stack-deploy remove <recipe> --client=<${Object.keys(CLIENTS).join("|")}> [--cwd=<dir>]
+  agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
+  agent-stack-deploy doctor [--json]
+
+The short alias \`agent-deploy\` works the same way.
 
 Recipes are data files under recipes/. Third-party servers are never bundled or modified:
 the recipe only stores the official package name, version and required inputs, and every
@@ -97,13 +99,13 @@ export async function main(argv = []) {
       return 0;
     }
     for (const r of recipes) console.log(`${r.tier.padEnd(4)}  ${r.id.padEnd(20)} ${r.title} — ${r.summary}`);
-    console.log(`\n${recipes.length} recipe(s). Add one with: agent-deploy add <recipe> --client=claude --set NAME=VALUE`);
+    console.log(`\n${recipes.length} recipe(s). Add one with: agent-stack-deploy add <recipe> --client=claude --set NAME=VALUE`);
     return 0;
   }
 
   if (cmd === "add") {
     const id = pos[1];
-    if (!id) throw new Error("add needs a recipe id (run: agent-deploy list)");
+    if (!id) throw new Error("add needs a recipe id (run: agent-stack-deploy list)");
     const client = String(flags.client || "print");
     const recipe = getRecipe(id);
     const values = await gatherValues(recipe, { set: collectSets(argv) });
@@ -123,7 +125,7 @@ export async function main(argv = []) {
     console.log(`added "${id}" to ${target.file}`);
     console.log(`command: ${formatResolved(resolved)}`);
     if (Object.keys(resolved.env).length) console.log(`env: ${Object.keys(resolved.env).join(", ")}`);
-    console.log(`smoke test: agent-deploy verify ${id}${Object.keys(resolved.values).length ? " " + Object.entries(resolved.values).filter(([k]) => k !== "MEMORY_FILE_PATH").map(([k, v]) => `--set ${k}="${v}"`).join(" ") : ""}`);
+    console.log(`smoke test: agent-stack-deploy verify ${id}${Object.keys(resolved.values).length ? " " + Object.entries(resolved.values).filter(([k]) => k !== "MEMORY_FILE_PATH").map(([k, v]) => `--set ${k}="${v}"`).join(" ") : ""}`);
     return 0;
   }
 
@@ -195,5 +197,5 @@ export async function main(argv = []) {
     return 0;
   }
 
-  throw new Error(`unknown command "${cmd}" (run: agent-deploy help)`);
+  throw new Error(`unknown command "${cmd}" (run: agent-stack-deploy help)`);
 }

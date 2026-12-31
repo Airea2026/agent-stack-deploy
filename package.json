@@ -1,6 +1,6 @@
 {
   "name": "agent-stack-deploy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One command to wire an MCP server into your client and smoke-test it. Zero dependencies.",
   "license": "MIT",
   "type": "module",

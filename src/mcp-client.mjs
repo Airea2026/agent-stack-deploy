@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { VERSION } from "./version.mjs";
 
 // Minimal stdio MCP client: initialize -> notifications/initialized -> tools/list.
 // Zero dependencies; only measures what the server actually returns.
@@ -110,7 +111,7 @@ export function verifyServer(spec, { timeoutMs = 90000, cwd } = {}) {
       params: {
         protocolVersion: "2025-06-18",
         capabilities: {},
-        clientInfo: { name: "agent-stack-deploy", version: "0.1.0" },
+        clientInfo: { name: "agent-stack-deploy", version: VERSION },
       },
     });
   });

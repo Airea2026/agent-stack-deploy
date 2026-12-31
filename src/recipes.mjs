@@ -43,7 +43,7 @@ export function loadRecipes(dir = RECIPES_DIR) {
 
 export function getRecipe(id, dir = RECIPES_DIR) {
   const hit = loadRecipes(dir).find((r) => r.id === id);
-  if (!hit) throw new Error(`unknown recipe "${id}" (run: agent-deploy list)`);
+  if (!hit) throw new Error(`unknown recipe "${id}" (run: agent-stack-deploy list)`);
   return hit;
 }
 
