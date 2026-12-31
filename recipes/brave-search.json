@@ -1,0 +1,26 @@
+{
+  "id": "brave-search",
+  "title": "Brave Search",
+  "summary": "Web and local search through the Brave Search API.",
+  "tier": "pro",
+  "command": "npx",
+  "args": [
+    "-y",
+    "@modelcontextprotocol/server-brave-search@0.6.2"
+  ],
+  "inputs": [
+    {
+      "name": "BRAVE_API_KEY",
+      "target": "env",
+      "required": true,
+      "secret": true,
+      "prompt": "Brave Search API key"
+    }
+  ],
+  "credit": {
+    "project": "modelcontextprotocol/servers",
+    "authors": "Anthropic and MCP contributors",
+    "license": "MIT (see upstream LICENSE)",
+    "repo": "https://github.com/modelcontextprotocol/servers"
+  }
+}

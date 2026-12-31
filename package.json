@@ -1,0 +1,38 @@
+{
+  "name": "agent-stack-deploy",
+  "version": "0.1.0",
+  "description": "One command to wire an MCP server into your client and smoke-test it. Zero dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "agent-deploy": "./deploy.mjs"
+  },
+  "files": [
+    "deploy.mjs",
+    "src",
+    "recipes",
+    "scripts",
+    "CREDITS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "pack": "node scripts/pack.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Airea2026/agent-stack-deploy.git"
+  },
+  "homepage": "https://airea2026.github.io/agent-stack-brief/deploy-kit.html",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "cli",
+    "deploy"
+  ]
+}

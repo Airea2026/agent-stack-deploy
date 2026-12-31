@@ -1,0 +1,28 @@
+{
+  "id": "filesystem",
+  "title": "Filesystem",
+  "summary": "Read, search and edit files inside directories you explicitly allow.",
+  "tier": "free",
+  "command": "npx",
+  "args": [
+    "-y",
+    "@modelcontextprotocol/server-filesystem@2.6.0"
+  ],
+  "inputs": [
+    {
+      "name": "dirs",
+      "target": "arg",
+      "required": true,
+      "default": ".",
+      "split": true,
+      "prompt": "Allowed directories (space-separated paths)",
+      "placeholder": "/path/to/project ./notes"
+    }
+  ],
+  "credit": {
+    "project": "modelcontextprotocol/servers",
+    "authors": "Anthropic and MCP contributors",
+    "license": "MIT (see upstream LICENSE)",
+    "repo": "https://github.com/modelcontextprotocol/servers"
+  }
+}

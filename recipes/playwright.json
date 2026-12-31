@@ -1,0 +1,18 @@
+{
+  "id": "playwright",
+  "title": "Playwright",
+  "summary": "Drive a real browser (navigate, click, snapshot) through accessibility trees.",
+  "tier": "free",
+  "command": "npx",
+  "args": [
+    "-y",
+    "@playwright/mcp@0.0.88"
+  ],
+  "inputs": [],
+  "credit": {
+    "project": "playwright-mcp",
+    "authors": "Microsoft Playwright team",
+    "license": "Apache-2.0",
+    "repo": "https://github.com/microsoft/playwright-mcp"
+  }
+}

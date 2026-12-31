@@ -1,0 +1,26 @@
+{
+  "id": "memory",
+  "title": "Memory",
+  "summary": "Persistent knowledge-graph memory stored in a local JSON file.",
+  "tier": "free",
+  "command": "npx",
+  "args": [
+    "-y",
+    "@modelcontextprotocol/server-memory@2.2.4"
+  ],
+  "inputs": [
+    {
+      "name": "MEMORY_FILE_PATH",
+      "target": "env",
+      "required": false,
+      "prompt": "Optional path for the memory JSON file",
+      "placeholder": "./memory.json"
+    }
+  ],
+  "credit": {
+    "project": "modelcontextprotocol/servers",
+    "authors": "Anthropic and MCP contributors",
+    "license": "MIT (see upstream LICENSE)",
+    "repo": "https://github.com/modelcontextprotocol/servers"
+  }
+}

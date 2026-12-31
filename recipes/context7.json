@@ -1,0 +1,27 @@
+{
+  "id": "context7",
+  "title": "Context7",
+  "summary": "Pull up-to-date library documentation and code examples into the agent.",
+  "tier": "free",
+  "command": "npx",
+  "args": [
+    "-y",
+    "@upstash/context7-mcp@4.9.21"
+  ],
+  "inputs": [
+    {
+      "name": "CONTEXT7_API_KEY",
+      "target": "env",
+      "required": false,
+      "secret": true,
+      "prompt": "Optional Context7 API key (raises rate limits)",
+      "placeholder": ""
+    }
+  ],
+  "credit": {
+    "project": "context7",
+    "authors": "Upstash",
+    "license": "MIT",
+    "repo": "https://github.com/upstash/context7"
+  }
+}

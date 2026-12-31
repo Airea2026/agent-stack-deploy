@@ -1,0 +1,199 @@
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
+import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags } from "./recipes.mjs";
+import { CLIENTS, clientTarget, serverEntry, mergeConfig, removeFromConfig, readConfig, writeConfig } from "./configs.mjs";
+import { verifyServer } from "./mcp-client.mjs";
+import { VERSION } from "./version.mjs";
+
+const HELP = `agent-stack-deploy ${VERSION} — one command to wire an MCP server into your client and smoke-test it.
+
+Usage:
+  agent-deploy list [--tier=free|pro] [--json]
+  agent-deploy add <recipe> --client=<${Object.keys(CLIENTS).join("|")}|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
+  agent-deploy remove <recipe> --client=<${Object.keys(CLIENTS).join("|")}> [--cwd=<dir>]
+  agent-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
+  agent-deploy doctor [--json]
+
+Recipes are data files under recipes/. Third-party servers are never bundled or modified:
+the recipe only stores the official package name, version and required inputs, and every
+credit (author, repo, license) is listed in CREDITS.md.`;
+
+function parseArgs(argv) {
+  const pos = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const eq = a.indexOf("=");
+      const key = eq >= 0 ? a.slice(2, eq) : a.slice(2);
+      let val = eq >= 0 ? a.slice(eq + 1) : undefined;
+      if (val === undefined) {
+        if (key === "json" || key === "help") val = true;
+        else if (i + 1 < argv.length && !argv[i + 1].startsWith("--")) val = argv[++i];
+        else val = true;
+      }
+      flags[key] = val;
+    } else pos.push(a);
+  }
+  return { pos, flags };
+}
+
+async function gatherValues(recipe, flags) {
+  const values = { ...(flags.set ? parseSetFlags(Array.isArray(flags.set) ? flags.set : [flags.set]) : {}) };
+  // Support repeated --set flags collected manually below.
+  if (Array.isArray(flags._sets)) Object.assign(values, parseSetFlags(flags._sets));
+  const need = (recipe.inputs || []).filter((i) => i.required && values[i.name] === undefined && i.default === undefined);
+  if (need.length && input.isTTY) {
+    const rl = createInterface({ input, output });
+    for (const item of need) {
+      const hint = item.secret ? "" : item.placeholder ? ` (e.g. ${item.placeholder})` : "";
+      const answer = (await rl.question(`${item.name}${hint}: `)).trim();
+      if (answer) values[item.name] = answer;
+    }
+    rl.close();
+  }
+  return values;
+}
+
+function collectSets(argv) {
+  // parseArgs keeps only the last --set; re-scan to allow repeating --set a=1 --set b=2
+  const sets = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--set" && i + 1 < argv.length) sets.push(argv[++i]);
+    else if (argv[i].startsWith("--set=")) sets.push(argv[i].slice(6));
+  }
+  return sets;
+}
+
+function formatResolved(resolved) {
+  return [resolved.command, ...resolved.args].join(" ");
+}
+
+function which(bin) {
+  const r = spawnSync(bin, ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
+  return r.status === 0;
+}
+
+export async function main(argv = []) {
+  const { pos, flags } = parseArgs(argv);
+  const cmd = pos[0] || (flags.help ? "help" : "");
+  if (flags.help || cmd === "help" || !cmd) {
+    console.log(HELP);
+    return 0;
+  }
+  if (cmd === "version" || flags.version) {
+    console.log(VERSION);
+    return 0;
+  }
+
+  if (cmd === "list") {
+    const tier = flags.tier && flags.tier !== "all" ? String(flags.tier) : null;
+    if (tier && tier !== "free" && tier !== "pro") throw new Error(`--tier must be free, pro or all`);
+    const recipes = loadRecipes().filter((r) => !tier || r.tier === tier);
+    if (flags.json) {
+      console.log(JSON.stringify(recipes.map((r) => ({ id: r.id, title: r.title, tier: r.tier, summary: r.summary })), null, 2));
+      return 0;
+    }
+    for (const r of recipes) console.log(`${r.tier.padEnd(4)}  ${r.id.padEnd(20)} ${r.title} — ${r.summary}`);
+    console.log(`\n${recipes.length} recipe(s). Add one with: agent-deploy add <recipe> --client=claude --set NAME=VALUE`);
+    return 0;
+  }
+
+  if (cmd === "add") {
+    const id = pos[1];
+    if (!id) throw new Error("add needs a recipe id (run: agent-deploy list)");
+    const client = String(flags.client || "print");
+    const recipe = getRecipe(id);
+    const values = await gatherValues(recipe, { set: collectSets(argv) });
+    const resolved = resolveRecipe(recipe, values);
+    if (resolved.missing.length) {
+      throw new Error(`missing required input(s): ${resolved.missing.map((m) => m.name).join(", ")} — pass --set ${resolved.missing[0].name}=... (non-interactive shell)`);
+    }
+    if (client === "print") {
+      const entry = serverEntry(resolved, "mcpServers");
+      console.log(JSON.stringify({ mcpServers: { [id]: entry } }, null, 2));
+      return 0;
+    }
+    const target = clientTarget(client, flags.cwd ? String(flags.cwd) : process.cwd());
+    const entry = serverEntry(resolved, target.shape);
+    const merged = mergeConfig(readConfig(target.file), id, entry, target.shape);
+    writeConfig(target.file, merged);
+    console.log(`added "${id}" to ${target.file}`);
+    console.log(`command: ${formatResolved(resolved)}`);
+    if (Object.keys(resolved.env).length) console.log(`env: ${Object.keys(resolved.env).join(", ")}`);
+    console.log(`smoke test: agent-deploy verify ${id}${Object.keys(resolved.values).length ? " " + Object.entries(resolved.values).filter(([k]) => k !== "MEMORY_FILE_PATH").map(([k, v]) => `--set ${k}="${v}"`).join(" ") : ""}`);
+    return 0;
+  }
+
+  if (cmd === "remove") {
+    const id = pos[1];
+    if (!id) throw new Error("remove needs a recipe id");
+    const client = String(flags.client || "");
+    if (!client || client === "print") throw new Error(`remove needs --client=<${Object.keys(CLIENTS).join("|")}>`);
+    const target = clientTarget(client, flags.cwd ? String(flags.cwd) : process.cwd());
+    const res = removeFromConfig(readConfig(target.file), id, target.shape);
+    if (!res.text) {
+      console.log(`no config at ${target.file}; nothing to remove`);
+      return 0;
+    }
+    if (!res.changed) {
+      console.log(`"${id}" is not in ${target.file}`);
+      return 0;
+    }
+    writeConfig(target.file, res.text);
+    console.log(`removed "${id}" from ${target.file}`);
+    return 0;
+  }
+
+  if (cmd === "verify") {
+    const id = pos[1];
+    if (!id) throw new Error("verify needs a recipe id");
+    const recipe = getRecipe(id);
+    const values = await gatherValues(recipe, { set: collectSets(argv) });
+    const resolved = resolveRecipe(recipe, values);
+    if (resolved.missing.length) {
+      const msg = `missing required input(s): ${resolved.missing.map((m) => m.name).join(", ")} — pass --set NAME=VALUE`;
+      if (flags.json) console.log(JSON.stringify({ id, ok: false, error: msg }, null, 2));
+      else console.error(`FAIL ${id}: ${msg}`);
+      return 2;
+    }
+    const timeoutMs = flags.timeout ? Number(flags.timeout) : 90000;
+    const r = await verifyServer(resolved, { timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : 90000 });
+    if (flags.json) {
+      console.log(JSON.stringify({ id, ...r }, null, 2));
+    } else if (r.ok) {
+      console.log(
+        `OK   ${id}: ${r.toolCount} tool${r.toolCount === 1 ? "" : "s"}, ${r.schemaChars.toLocaleString("en-US")} schema chars (~${r.tokensApprox.toLocaleString("en-US")} tokens), ${(r.ms / 1000).toFixed(1)}s`,
+      );
+      if (r.tools && r.tools.length) console.log(`     tools: ${r.tools.slice(0, 8).join(", ")}${r.tools.length > 8 ? ", …" : ""}`);
+    } else {
+      console.error(`FAIL ${id} (${(r.ms / 1000).toFixed(1)}s): ${r.error}${r.stderr ? `\n     stderr: ${r.stderr}` : ""}`);
+    }
+    return r.ok ? 0 : 1;
+  }
+
+  if (cmd === "doctor") {
+    const checks = {
+      node: process.version,
+      platform: `${process.platform} ${process.arch}`,
+      npx: which("npx"),
+      npm: which("npm"),
+      docker: which("docker"),
+      recipes: loadRecipes().length,
+      configs: Object.fromEntries(Object.keys(CLIENTS).map((c) => [c, existsSync(clientTarget(c).file)])),
+    };
+    if (flags.json) {
+      console.log(JSON.stringify(checks, null, 2));
+    } else {
+      console.log(`node ${checks.node} (${checks.platform})`);
+      console.log(`npx: ${checks.npx ? "ok" : "missing"} | npm: ${checks.npm ? "ok" : "missing"} | docker: ${checks.docker ? "ok" : "not found"}`);
+      console.log(`recipes: ${checks.recipes}`);
+      for (const [c, has] of Object.entries(checks.configs)) console.log(`  ${c.padEnd(15)} ${has ? "config found" : "no config yet"}`);
+    }
+    return 0;
+  }
+
+  throw new Error(`unknown command "${cmd}" (run: agent-deploy help)`);
+}

@@ -1,0 +1,26 @@
+{
+  "id": "github",
+  "title": "GitHub",
+  "summary": "Read repos, issues, pull requests and code search through the GitHub API.",
+  "tier": "pro",
+  "command": "npx",
+  "args": [
+    "-y",
+    "@modelcontextprotocol/server-github@2025.4.8"
+  ],
+  "inputs": [
+    {
+      "name": "GITHUB_PERSONAL_ACCESS_TOKEN",
+      "target": "env",
+      "required": true,
+      "secret": true,
+      "prompt": "GitHub personal access token"
+    }
+  ],
+  "credit": {
+    "project": "modelcontextprotocol/servers",
+    "authors": "Anthropic and MCP contributors",
+    "license": "MIT (see upstream LICENSE)",
+    "repo": "https://github.com/modelcontextprotocol/servers"
+  }
+}
