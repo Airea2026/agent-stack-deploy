@@ -49,7 +49,7 @@ agent-stack-deploy list [--tier=free|pro] [--json]
 agent-stack-deploy add <recipe> --client=<claude|cursor|vscode|claude-desktop|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
 agent-stack-deploy remove <recipe> --client=<client> [--cwd=<dir>]
 agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
-agent-stack-deploy doctor [--json]
+agent-stack-deploy doctor [--client=<name>] [--cwd=<dir>] [--live] [--json]
 agent-stack-deploy mcp
 ```
 
@@ -74,6 +74,32 @@ it never writes your config — you run `add` yourself).
 
 Required inputs are never guessed: pass them with `--set NAME=VALUE` (or answer the prompt when
 running in an interactive terminal). Secrets stay in your local config file; nothing is uploaded.
+
+## Find problems first: `doctor` (free)
+
+`doctor` reads the client config files on your machine and reports what is wrong with your MCP
+setup — read-only, offline, no telemetry, no config file is changed:
+
+```sh
+npx agent-stack-deploy doctor            # config checks per client
+npx agent-stack-deploy doctor --live     # also runs the real initialize/tools/list handshake
+npx agent-stack-deploy doctor --json     # machine-readable report (mcp-health style)
+```
+
+What it checks:
+
+- invalid JSON or a non-object root in `.mcp.json` / `.cursor/mcp.json` / `.vscode/mcp.json` / Claude Desktop config
+- servers written under the wrong key for that client (e.g. `mcpServers` in a VS Code config, which VS Code ignores)
+- entries missing `command` or `args`
+- a recipe's required env var missing from the entry — the usual cause of a server that "just exits"
+- packages that are not pinned to a version
+- duplicate entries (same command, args and env under two names)
+- with `--live`: every configured server, with tool count, schema size, ≈ tokens per turn and startup time
+
+Findings that are purely mechanical (wrong root key, duplicates, unpinned package on a known
+recipe) are marked `auto-fixable`. The free CLI reports them; the paid Deploy Kit's
+`kit/scripts/fix.mjs` repairs them, backs up the file first and re-verifies. If `doctor` finds
+nothing, it prints `No problems found.` and nothing else.
 
 ## Free starter recipes
 
@@ -102,30 +128,44 @@ running in an interactive terminal). Secrets stay in your local config file; not
 
 Method and caveats (timings include `npx` cold start; tokens ≈ schema chars ÷ 4): <https://dev.to/ai-era/one-command-to-add-an-mcp-server-and-smoke-test-it-71-tools-94748-schema-chars-across-6-servers-5dj1?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
-## Need the rest, offline? Deploy Kit
+## Need the rest? Deploy Kit
 
-The paid **Deploy Kit** adds the six integration recipes — `github`, `postgres`, `slack`,
-`brave-search`, `firecrawl`, `mcp-remote` — plus `preflight.json` (required inputs per recipe),
-the same one-click launchers and offline docs, pre-zipped:
+The free npm package ships the six starter recipes and the diagnosis. The paid **Deploy Kit** is
+the done-for-you part:
+
+- the six **integration recipes** — `github`, `postgres`, `slack`, `brave-search`, `firecrawl`,
+  `mcp-remote` — which do not ship in this repository or in the npm package;
+- **`kit/scripts/up.mjs`** — one command to prefetch every package, write all chosen servers into
+  your client config in one go (with a backup) and verify each with a real handshake;
+- **`kit/scripts/fix.mjs`** — reads the `doctor` findings and repairs the auto-fixable ones
+  (wrong root key, duplicate entries, unpinned known recipe), backing up the file first;
+- `preflight.json` (required inputs per recipe) and offline docs.
+
+Links:
 
 - Free starter zip: <https://agent.pocketsflow.com/agent-stack-deploy-starter?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 - Deploy Kit ($9): <https://agent.pocketsflow.com/agent-stack-deploy-kit?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 - Landing page and the daily MCP changelog: <https://airea2026.github.io/agent-stack-brief/deploy-kit.html?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
-The CLI itself is MIT-licensed and stays free here; the paid pack is the offline, pre-assembled
-convenience copy.
+The CLI code in this repository stays MIT-licensed. The kit's own scripts (`up.mjs`, `fix.mjs`)
+are proprietary to Airea2026; the recipes are JSON metadata that credit each upstream project and
+never bundle upstream code. The kit scripts point the CLI at the kit folder with
+`AGENT_STACK_KIT=<kit folder>`; without that folder the CLI lists and installs only the free six.
 
 ## Development
 
 ```sh
 npm test        # unit tests, no network required
-npm run pack    # builds dist/agent-stack-deploy-starter.zip and dist/agent-stack-deploy-kit.zip
+npm run pack    # builds dist/agent-stack-deploy-starter.zip (free starter only)
 ```
 
-Adding a recipe: drop a JSON file in `recipes/`, keep `tier` (`free` or `pro`) and a complete
-`credit` block (authors, license, repo). The test-suite fails on missing credits or unknown tiers.
+Adding a recipe to the public package: drop a JSON file in `recipes/` with `tier: "free"` and a
+complete `credit` block (authors, license, repo). Pro recipes belong to the Deploy Kit and live
+outside this repository; the test-suite fails if a pro recipe is shipped here, on missing credits
+or unknown tiers.
 
 ## License
 
 MIT for this repository's own code and docs — see [LICENSE](LICENSE). Upstream servers keep their
-own licenses; see [CREDITS.md](CREDITS.md).
+own licenses; see [CREDITS.md](CREDITS.md). The paid Deploy Kit's scripts are licensed separately
+(proprietary, © Airea2026) — the kit ships its own `kit/KIT-LICENSE.txt`.

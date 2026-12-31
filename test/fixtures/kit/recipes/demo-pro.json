@@ -1,0 +1,23 @@
+{
+  "id": "demo-pro",
+  "title": "Demo Pro",
+  "summary": "Test-only recipe that ships inside a Deploy Kit folder, never in the public package.",
+  "tier": "pro",
+  "command": "npx",
+  "args": ["-y", "demo-mcp-server@1.0.0"],
+  "inputs": [
+    {
+      "name": "DEMO_TOKEN",
+      "target": "env",
+      "required": true,
+      "secret": true,
+      "prompt": "Demo token"
+    }
+  ],
+  "credit": {
+    "project": "demo",
+    "authors": "Fixture Authors",
+    "license": "MIT",
+    "repo": "https://example.com/demo"
+  }
+}

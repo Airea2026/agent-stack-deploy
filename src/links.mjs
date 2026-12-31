@@ -21,13 +21,22 @@ export function trackedUrl(base, content, { source = UTM.source } = {}) {
   return url.toString();
 }
 
+// What the paid Deploy Kit adds on top of the free CLI — one wording, used by every surface.
+export const KIT_OFFER = "6 integration recipes + one-click batch deploy & auto-fix scripts";
+
+// The one-line kit offer. `content` is the utm_content of the surface that prints it
+// (cli-list, cli-doctor, ...). Callers decide when it is appropriate to show it.
+export function kitLine(content = "cli") {
+  return `Deploy Kit (${KIT_OFFER}) — $9: ${trackedUrl(KIT_URL, content)}`;
+}
+
 // One line printed only after a command actually delivered value (add wrote a config /
 // verify completed a real handshake). Never printed on failure or with --json.
 export function afterValueLine(surface) {
   const content = `cli-${surface}`;
   return (
     `If this saved you time: support from $1 (${trackedUrl(SUPPORT_URL, content)})` +
-    ` · full 12-recipe Deploy Kit $9 (${trackedUrl(KIT_URL, content)})` +
+    ` · Deploy Kit $9 — ${KIT_OFFER} (${trackedUrl(KIT_URL, content)})` +
     ` · daily changelog (${trackedUrl(SITE, content)})`
   );
 }

@@ -50,8 +50,8 @@ test("mcp: `deploy.mjs mcp` passes the same real handshake as a stdio MCP server
   assert.equal(r.serverInfo.name, "agent-stack-deploy");
 });
 
-function rpcClient() {
-  const child = spawn(process.execPath, [cli, "mcp"], { stdio: ["pipe", "pipe", "pipe"] });
+function rpcClient(env = {}) {
+  const child = spawn(process.execPath, [cli, "mcp"], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...env } });
   let buf = "";
   const waiters = new Map();
   child.stdout.on("data", (d) => {
@@ -78,7 +78,7 @@ function rpcClient() {
 }
 
 test("mcp: tools/call returns the recipe catalogue, a non-writing add plan, and an honest error for unknown tools", async () => {
-  const { child, send } = rpcClient();
+  const { child, send } = rpcClient({ AGENT_STACK_KIT: path.join(dir, "fixtures", "kit") });
   try {
     const init = await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } });
     assert.equal(init.result.serverInfo.name, "agent-stack-deploy");
@@ -103,9 +103,13 @@ test("mcp: tools/call returns the recipe catalogue, a non-writing add plan, and 
     assert.equal(p.merge.mcpServers.filesystem.args.at(-1), "./data");
     assert.equal(existsSync(path.join(tmp, ".mcp.json")), false, "plan_add_server must never write config files");
 
-    const missing = await send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "verify_server", arguments: { id: "brave-search" } } });
+    const missing = await send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "verify_server", arguments: { id: "demo-pro" } } });
     assert.equal(missing.result.isError, true);
     assert.match(missing.result.content[0].text, /missing required input/);
+
+    const kitList = await send({ jsonrpc: "2.0", id: 40, method: "tools/call", params: { name: "list_servers", arguments: {} } });
+    const all = JSON.parse(kitList.result.content[0].text);
+    assert.ok(all.some((r) => r.id === "demo-pro" && r.tier === "pro"), "kit recipe must appear when AGENT_STACK_KIT is set");
 
     const nope = await send({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "nope", arguments: {} } });
     assert.equal(nope.result.isError, true);

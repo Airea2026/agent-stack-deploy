@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 import { writeZip } from "./zip.mjs";
 import { loadRecipes } from "../src/recipes.mjs";
 
-// Builds the two offline packs:
+// Builds the free offline pack:
 //   dist/agent-stack-deploy-starter.zip  — free tier recipes only (mirrors the public repo)
-//   dist/agent-stack-deploy-kit.zip      — all recipes + preflight map + launchers
+// The paid Deploy Kit is assembled outside this repository.
 // Upstream servers are never bundled: each recipe only stores package name, pinned version and inputs.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,11 +62,6 @@ const starterEntries = core("agent-stack-deploy-starter", (r) => r.tier === "fre
 const starterFile = path.join(dist, "agent-stack-deploy-starter.zip");
 const nStarter = writeZip(starterEntries, starterFile);
 
-const kitEntries = core("agent-stack-deploy-kit", () => true, [
-  entry("agent-stack-deploy-kit/preflight.json", JSON.stringify(preflight(recipes), null, 2) + "\n"),
-]);
-const kitFile = path.join(dist, "agent-stack-deploy-kit.zip");
-const nKit = writeZip(kitEntries, kitFile);
-
+// The paid Deploy Kit (integration recipes + kit/scripts + preflight.json) is assembled outside
+// this repository so that its recipes and proprietary scripts never land in the public package.
 console.log(`[pack] starter: ${nStarter} files -> dist/agent-stack-deploy-starter.zip (${statSync(starterFile).size} bytes)`);
-console.log(`[pack] kit:     ${nKit} files -> dist/agent-stack-deploy-kit.zip (${statSync(kitFile).size} bytes)`);

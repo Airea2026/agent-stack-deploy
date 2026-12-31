@@ -32,7 +32,7 @@ export function serverEntry(resolved, shape) {
   return entry;
 }
 
-const rootKey = (shape) => (shape === "vscode" ? "servers" : "mcpServers");
+export const rootKey = (shape) => (shape === "vscode" ? "servers" : "mcpServers");
 
 // Merge one server into an existing config JSON without touching other servers or top-level keys.
 export function mergeConfig(text, id, entry, shape) {

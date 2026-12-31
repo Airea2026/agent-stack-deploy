@@ -1,11 +1,11 @@
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
-import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags } from "./recipes.mjs";
+import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags, kitDir } from "./recipes.mjs";
 import { CLIENTS, clientTarget, serverEntry, mergeConfig, removeFromConfig, readConfig, writeConfig } from "./configs.mjs";
 import { verifyServer } from "./mcp-client.mjs";
-import { afterValueLine } from "./links.mjs";
+import { afterValueLine, kitLine } from "./links.mjs";
+import { diagnose, which } from "./doctor.mjs";
 import { runMcpServer } from "./mcp-server.mjs";
 import { VERSION } from "./version.mjs";
 
@@ -16,14 +16,17 @@ Usage:
   agent-stack-deploy add <recipe> --client=<${Object.keys(CLIENTS).join("|")}|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
   agent-stack-deploy remove <recipe> --client=<${Object.keys(CLIENTS).join("|")}> [--cwd=<dir>]
   agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
-  agent-stack-deploy doctor [--json]
+  agent-stack-deploy doctor [--client=<name>] [--cwd=<dir>] [--live] [--json]
+                              diagnose the client configs (free); --live also runs the real handshake
   agent-stack-deploy mcp      run as a stdio MCP server (tools: list_servers, get_server, verify_server, plan_add_server)
 
 The short alias \`agent-deploy\` works the same way.
 
 Recipes are data files under recipes/. Third-party servers are never bundled or modified:
 the recipe only stores the official package name, version and required inputs, and every
-credit (author, repo, license) is listed in CREDITS.md.`;
+credit (author, repo, license) is listed in CREDITS.md. The paid Deploy Kit adds the
+integration recipes and the one-click batch/fix scripts; set AGENT_STACK_KIT=<kit folder>
+to let this CLI read the kit's recipes.`;
 
 function parseArgs(argv) {
   const pos = [];
@@ -76,11 +79,6 @@ function formatResolved(resolved) {
   return [resolved.command, ...resolved.args].join(" ");
 }
 
-function which(bin) {
-  const r = spawnSync(bin, ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
-  return r.status === 0;
-}
-
 export async function main(argv = []) {
   const { pos, flags } = parseArgs(argv);
   const cmd = pos[0] || (flags.help ? "help" : "");
@@ -108,6 +106,8 @@ export async function main(argv = []) {
     }
     for (const r of recipes) console.log(`${r.tier.padEnd(4)}  ${r.id.padEnd(20)} ${r.title} — ${r.summary}`);
     console.log(`\n${recipes.length} recipe(s). Add one with: agent-stack-deploy add <recipe> --client=claude --set NAME=VALUE`);
+    // Offer line only on the listing surface; never after a failed command or with --json.
+    if (!kitDir()) console.log(`More recipes & time-savers: ${kitLine("cli-list")}`);
     return 0;
   }
 
@@ -189,24 +189,35 @@ export async function main(argv = []) {
   }
 
   if (cmd === "doctor") {
-    const checks = {
-      node: process.version,
-      platform: `${process.platform} ${process.arch}`,
-      npx: which("npx"),
-      npm: which("npm"),
-      docker: which("docker"),
-      recipes: loadRecipes().length,
-      configs: Object.fromEntries(Object.keys(CLIENTS).map((c) => [c, existsSync(clientTarget(c).file)])),
-    };
+    const res = await diagnose({
+      cwd: flags.cwd ? String(flags.cwd) : process.cwd(),
+      client: flags.client ? String(flags.client) : null,
+      live: !!flags.live,
+      timeoutMs: flags.timeout ? Number(flags.timeout) : 60000,
+    });
     if (flags.json) {
-      console.log(JSON.stringify(checks, null, 2));
-    } else {
-      console.log(`node ${checks.node} (${checks.platform})`);
-      console.log(`npx: ${checks.npx ? "ok" : "missing"} | npm: ${checks.npm ? "ok" : "missing"} | docker: ${checks.docker ? "ok" : "not found"}`);
-      console.log(`recipes: ${checks.recipes}`);
-      for (const [c, has] of Object.entries(checks.configs)) console.log(`  ${c.padEnd(15)} ${has ? "config found" : "no config yet"}`);
+      console.log(JSON.stringify(res, null, 2));
+      return res.summary.errors ? 1 : 0;
     }
-    return 0;
+    const s = res.summary;
+    console.log(`agent-stack-deploy doctor ${res.version} — scanned ${s.scanned} config(s), ${s.servers} server entr${s.servers === 1 ? "y" : "ies"}, ${s.total} issue(s)`);
+    for (const c of res.clients) if (!c.exists) console.log(`  ${c.client.padEnd(14)} no config at ${c.file}`);
+    for (const i of res.issues) {
+      console.log(`${i.severity === "error" ? "ERROR" : "WARN "} [${i.client}${i.server ? "/" + i.server : ""}] ${i.code} ${i.message}${i.fixable ? " (auto-fixable)" : ""}`);
+    }
+    if (res.live) {
+      for (const r of res.liveResults) {
+        if (r.ok) console.log(`OK    [${r.client}/${r.server}] ${r.toolCount} tools, ${r.schemaChars} schema chars (~${r.tokensApprox} tokens/turn), ${(r.ms / 1000).toFixed(1)}s`);
+        else console.log(`FAIL  [${r.client}/${r.server}] ${r.error}`);
+      }
+    }
+    if (!s.total) {
+      console.log("No problems found.");
+    } else if (s.fixable > 0) {
+      // The kit offer appears only when there is something the kit actually fixes.
+      console.log(res.kit ? `Auto-fix: node ${path.join(res.kit, "scripts", "fix.mjs")}` : `Auto-fix & more: ${kitLine("cli-doctor")}`);
+    }
+    return s.errors ? 1 : 0;
   }
 
   throw new Error(`unknown command "${cmd}" (run: agent-stack-deploy help)`);

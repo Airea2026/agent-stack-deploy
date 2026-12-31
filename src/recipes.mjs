@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,6 +6,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const RECIPES_DIR = path.join(root, "recipes");
 export const TIERS = ["free", "pro"];
 const INPUT_TARGETS = ["arg", "env"];
+
+// The paid Deploy Kit carries the integration (pro) recipes in its own folder. The CLI only reads
+// them when that folder is present and AGENT_STACK_KIT points at the kit root — the public npm
+// package ships the free starter recipes and nothing else.
+export const KIT_ENV = "AGENT_STACK_KIT";
+
+export function kitDir() {
+  const d = process.env[KIT_ENV];
+  return d ? path.resolve(d) : null;
+}
 
 export function validateRecipe(r) {
   const errs = [];
@@ -26,25 +36,54 @@ export function validateRecipe(r) {
   return errs;
 }
 
-export function loadRecipes(dir = RECIPES_DIR) {
-  const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-  const recipes = files.map((f) => JSON.parse(readFileSync(path.join(dir, f), "utf8")));
-  for (const r of recipes) {
-    const errs = validateRecipe(r);
-    if (errs.length) throw new Error(`invalid recipe ${r.id || "?"}: ${errs.join("; ")}`);
-  }
+// Absolute paths of every recipe directory in play: the bundled starter recipes, plus the kit's
+// recipes when AGENT_STACK_KIT is set. Passing an explicit dir reads only that dir (tests, tools).
+export function recipeDirs(dir) {
+  if (dir) return [dir];
+  const dirs = [RECIPES_DIR];
+  const kit = kitDir();
+  if (kit) dirs.push(path.join(kit, "recipes"));
+  return dirs.filter((d) => existsSync(d));
+}
+
+export function loadRecipes(dir) {
+  const recipes = [];
   const ids = new Set();
-  for (const r of recipes) {
-    if (ids.has(r.id)) throw new Error(`duplicate recipe id: ${r.id}`);
-    ids.add(r.id);
+  for (const d of recipeDirs(dir)) {
+    const files = readdirSync(d).filter((f) => f.endsWith(".json")).sort();
+    for (const f of files) {
+      const r = JSON.parse(readFileSync(path.join(d, f), "utf8"));
+      const errs = validateRecipe(r);
+      if (errs.length) throw new Error(`invalid recipe ${r.id || "?"}: ${errs.join("; ")}`);
+      if (ids.has(r.id)) throw new Error(`duplicate recipe id: ${r.id}`);
+      ids.add(r.id);
+      recipes.push(r);
+    }
   }
   return recipes.sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || a.id.localeCompare(b.id));
 }
 
-export function getRecipe(id, dir = RECIPES_DIR) {
+export function getRecipe(id, dir) {
   const hit = loadRecipes(dir).find((r) => r.id === id);
   if (!hit) throw new Error(`unknown recipe "${id}" (run: agent-stack-deploy list)`);
   return hit;
+}
+
+// The package spec of a recipe is its first positional arg, e.g. "@scope/name@1.2.3".
+export function packageSpec(recipe) {
+  return (recipe.args || []).find((a) => typeof a === "string" && !a.startsWith("-") && a.includes("@")) || null;
+}
+
+// "@scope/name@1.2.3" -> "@scope/name"; "name@1.2.3" -> "name".
+export function packageName(spec) {
+  if (!spec) return null;
+  const at = spec.lastIndexOf("@");
+  return at > 0 ? spec.slice(0, at) : spec;
+}
+
+// Pinned means an explicit numeric version after the name: @1.2.3 / @2025.4.8 (not @latest, not bare).
+export function isPinned(spec) {
+  return !!spec && /@\d/.test(spec);
 }
 
 // Resolve a recipe with supplied values into a concrete command/args/env pair.

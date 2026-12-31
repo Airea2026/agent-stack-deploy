@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadRecipes, getRecipe, resolveRecipe, validateRecipe, parseSetFlags, TIERS } from "../src/recipes.mjs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadRecipes, getRecipe, resolveRecipe, validateRecipe, parseSetFlags, TIERS, RECIPES_DIR } from "../src/recipes.mjs";
 
 test("every shipped recipe is valid, credited and unique", () => {
   const recipes = loadRecipes();
-  assert.ok(recipes.length >= 10, "expected at least 10 recipes");
+  assert.ok(recipes.length >= 4, "free starter tier should be useful on its own");
   const ids = new Set();
   for (const r of recipes) {
     assert.deepEqual(validateRecipe(r), [], `recipe ${r.id}`);
@@ -15,9 +17,26 @@ test("every shipped recipe is valid, credited and unique", () => {
     assert.ok(r.credit.license && r.credit.authors, `${r.id} credit fields`);
   }
   const free = recipes.filter((r) => r.tier === "free");
-  const pro = recipes.filter((r) => r.tier === "pro");
   assert.ok(free.length >= 4, "free starter tier should be useful on its own");
-  assert.ok(pro.length >= 4, "paid kit adds recipes beyond the free tier");
+  assert.equal(recipes.filter((r) => r.tier === "pro").length, 0, "pro recipes belong to the paid kit, never to the public package");
+});
+
+test("kit recipes load only when AGENT_STACK_KIT points at a kit folder", () => {
+  const kit = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "kit");
+  const prev = process.env.AGENT_STACK_KIT;
+  try {
+    delete process.env.AGENT_STACK_KIT;
+    assert.ok(!loadRecipes().some((r) => r.id === "demo-pro"), "kit recipe must not load without the env var");
+    process.env.AGENT_STACK_KIT = kit;
+    const withKit = loadRecipes();
+    const demo = withKit.find((r) => r.id === "demo-pro");
+    assert.ok(demo, "kit recipe must load when AGENT_STACK_KIT is set");
+    assert.equal(demo.tier, "pro");
+    assert.ok(withKit.length > loadRecipes(RECIPES_DIR).length);
+  } finally {
+    if (prev === undefined) delete process.env.AGENT_STACK_KIT;
+    else process.env.AGENT_STACK_KIT = prev;
+  }
 });
 
 test("validateRecipe rejects missing credit and unknown tier", () => {
@@ -40,10 +59,10 @@ test("resolveRecipe fills defaults, splits arg inputs and maps env inputs", () =
   const r2 = resolveRecipe(fs, { dirs: "./a ./b" });
   assert.deepEqual(r2.args.slice(-2), ["./a", "./b"]);
 
-  const gh = getRecipe("github");
-  assert.equal(resolveRecipe(gh, {}).missing.length, 1, "required token must be reported, never guessed");
-  const r3 = resolveRecipe(gh, { GITHUB_PERSONAL_ACCESS_TOKEN: "tok" });
-  assert.equal(r3.env.GITHUB_PERSONAL_ACCESS_TOKEN, "tok");
+  const demo = getRecipe("demo-pro", path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "kit", "recipes"));
+  assert.equal(resolveRecipe(demo, {}).missing.length, 1, "required token must be reported, never guessed");
+  const r3 = resolveRecipe(demo, { DEMO_TOKEN: "tok" });
+  assert.equal(r3.env.DEMO_TOKEN, "tok");
   assert.deepEqual(r3.missing, []);
 });
 
