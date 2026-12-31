@@ -50,9 +50,27 @@ agent-stack-deploy add <recipe> --client=<claude|cursor|vscode|claude-desktop|pr
 agent-stack-deploy remove <recipe> --client=<client> [--cwd=<dir>]
 agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
 agent-stack-deploy doctor [--json]
+agent-stack-deploy mcp
 ```
 
 `agent-deploy` is a short alias for the same binary.
+
+### Use it as an MCP server
+
+The CLI is also a stdio MCP server, so an AI client can look up recipes, smoke-test a server
+and get the exact config entry to add — without leaving the chat:
+
+```json
+{
+  "mcpServers": {
+    "agent-stack-deploy": { "command": "npx", "args": ["-y", "agent-stack-deploy", "mcp"] }
+  }
+}
+```
+
+Tools: `list_servers`, `get_server`, `verify_server` (runs the real handshake and returns tool
+count, schema size and startup time), `plan_add_server` (returns the entry and target file;
+it never writes your config — you run `add` yourself).
 
 Required inputs are never guessed: pass them with `--set NAME=VALUE` (or answer the prompt when
 running in an interactive terminal). Secrets stay in your local config file; nothing is uploaded.

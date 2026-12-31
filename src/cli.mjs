@@ -5,6 +5,8 @@ import { stdin as input, stdout as output } from "node:process";
 import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags } from "./recipes.mjs";
 import { CLIENTS, clientTarget, serverEntry, mergeConfig, removeFromConfig, readConfig, writeConfig } from "./configs.mjs";
 import { verifyServer } from "./mcp-client.mjs";
+import { afterValueLine } from "./links.mjs";
+import { runMcpServer } from "./mcp-server.mjs";
 import { VERSION } from "./version.mjs";
 
 const HELP = `agent-stack-deploy ${VERSION} — one command to wire an MCP server into your client and smoke-test it.
@@ -15,6 +17,7 @@ Usage:
   agent-stack-deploy remove <recipe> --client=<${Object.keys(CLIENTS).join("|")}> [--cwd=<dir>]
   agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
   agent-stack-deploy doctor [--json]
+  agent-stack-deploy mcp      run as a stdio MCP server (tools: list_servers, get_server, verify_server, plan_add_server)
 
 The short alias \`agent-deploy\` works the same way.
 
@@ -90,6 +93,11 @@ export async function main(argv = []) {
     return 0;
   }
 
+  if (cmd === "mcp") {
+    // stdio MCP server: stdout is reserved for JSON-RPC, so nothing else may print here.
+    return runMcpServer();
+  }
+
   if (cmd === "list") {
     const tier = flags.tier && flags.tier !== "all" ? String(flags.tier) : null;
     if (tier && tier !== "free" && tier !== "pro") throw new Error(`--tier must be free, pro or all`);
@@ -126,6 +134,8 @@ export async function main(argv = []) {
     console.log(`command: ${formatResolved(resolved)}`);
     if (Object.keys(resolved.env).length) console.log(`env: ${Object.keys(resolved.env).join(", ")}`);
     console.log(`smoke test: agent-stack-deploy verify ${id}${Object.keys(resolved.values).length ? " " + Object.entries(resolved.values).filter(([k]) => k !== "MEMORY_FILE_PATH").map(([k, v]) => `--set ${k}="${v}"`).join(" ") : ""}`);
+    console.log("");
+    console.log(afterValueLine("add"));
     return 0;
   }
 
@@ -170,6 +180,8 @@ export async function main(argv = []) {
         `OK   ${id}: ${r.toolCount} tool${r.toolCount === 1 ? "" : "s"}, ${r.schemaChars.toLocaleString("en-US")} schema chars (~${r.tokensApprox.toLocaleString("en-US")} tokens), ${(r.ms / 1000).toFixed(1)}s`,
       );
       if (r.tools && r.tools.length) console.log(`     tools: ${r.tools.slice(0, 8).join(", ")}${r.tools.length > 8 ? ", …" : ""}`);
+      console.log("");
+      console.log(afterValueLine("verify"));
     } else {
       console.error(`FAIL ${id} (${(r.ms / 1000).toFixed(1)}s): ${r.error}${r.stderr ? `\n     stderr: ${r.stderr}` : ""}`);
     }

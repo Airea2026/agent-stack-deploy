@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { verifyServer } from "../src/mcp-client.mjs";
+import { afterValueLine, trackedUrl, SUPPORT_URL, KIT_URL, SITE, UTM } from "../src/links.mjs";
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const cli = path.join(dir, "..", "deploy.mjs");
+
+test("links: every CLI-printed URL carries the neutral UTM triple and a surface-specific utm_content", () => {
+  assert.equal(UTM.source, "npm");
+  assert.equal(UTM.medium, "referral");
+  assert.equal(UTM.campaign, "agent-stack-brief");
+  const line = afterValueLine("verify");
+  for (const base of [SUPPORT_URL, KIT_URL, SITE]) {
+    const url = trackedUrl(base, "cli-verify");
+    assert.ok(line.includes(url), `missing ${url}`);
+    const u = new URL(url);
+    assert.equal(u.searchParams.get("utm_source"), "npm");
+    assert.equal(u.searchParams.get("utm_medium"), "referral");
+    assert.equal(u.searchParams.get("utm_campaign"), "agent-stack-brief");
+    assert.equal(u.searchParams.get("utm_content"), "cli-verify");
+  }
+  assert.ok(afterValueLine("add").includes("utm_content=cli-add"));
+  assert.ok(!afterValueLine("verify").includes("cli-add"));
+});
+
+test("links: the value line is printed after a successful add, and never after a failure", () => {
+  const tmp = path.join(dir, "fixtures", ".tmp-links-test");
+  const ok = spawnSync(process.execPath, [cli, "add", "filesystem", "--client=claude", `--cwd=${tmp}`, "--set", "dirs=./data"], { encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /If this saved you time:/);
+  assert.match(ok.stdout, /utm_content=cli-add/);
+  assert.match(ok.stdout, /utm_source=npm/);
+  spawnSync(process.execPath, ["-e", `require('fs').rmSync(${JSON.stringify(tmp)},{recursive:true,force:true})`]);
+
+  const bad = spawnSync(process.execPath, [cli, "add", "definitely-not-a-recipe"], { encoding: "utf8" });
+  assert.notEqual(bad.status, 0);
+  assert.ok(!bad.stdout.includes("If this saved you time:"));
+});
+
+test("mcp: `deploy.mjs mcp` passes the same real handshake as a stdio MCP server", async () => {
+  const r = await verifyServer({ command: process.execPath, args: [cli, "mcp"], env: {} }, { timeoutMs: 15000 });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.toolCount, 4);
+  assert.deepEqual(r.tools, ["list_servers", "get_server", "verify_server", "plan_add_server"]);
+  assert.equal(r.serverInfo.name, "agent-stack-deploy");
+});
+
+function rpcClient() {
+  const child = spawn(process.execPath, [cli, "mcp"], { stdio: ["pipe", "pipe", "pipe"] });
+  let buf = "";
+  const waiters = new Map();
+  child.stdout.on("data", (d) => {
+    buf += d.toString("utf8");
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      const w = waiters.get(msg.id);
+      if (w) {
+        waiters.delete(msg.id);
+        w(msg);
+      }
+    }
+  });
+  const send = (obj) =>
+    new Promise((resolve) => {
+      waiters.set(obj.id, resolve);
+      child.stdin.write(JSON.stringify(obj) + "\n");
+    });
+  return { child, send };
+}
+
+test("mcp: tools/call returns the recipe catalogue, a non-writing add plan, and an honest error for unknown tools", async () => {
+  const { child, send } = rpcClient();
+  try {
+    const init = await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } });
+    assert.equal(init.result.serverInfo.name, "agent-stack-deploy");
+    assert.ok(init.result.capabilities.tools);
+
+    const list = await send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_servers", arguments: { tier: "free" } } });
+    const free = JSON.parse(list.result.content[0].text);
+    assert.ok(free.length >= 6);
+    assert.ok(free.every((r) => r.tier === "free"));
+    assert.ok(free.some((r) => r.id === "filesystem"));
+
+    const tmp = path.join(dir, "fixtures", ".tmp-mcp-plan");
+    const plan = await send({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "plan_add_server", arguments: { id: "filesystem", client: "claude", cwd: tmp, set: { dirs: "./data" } } },
+    });
+    const p = JSON.parse(plan.result.content[0].text);
+    assert.equal(p.written, false);
+    assert.equal(p.file, path.join(tmp, ".mcp.json"));
+    assert.equal(p.merge.mcpServers.filesystem.args.at(-1), "./data");
+    assert.equal(existsSync(path.join(tmp, ".mcp.json")), false, "plan_add_server must never write config files");
+
+    const missing = await send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "verify_server", arguments: { id: "brave-search" } } });
+    assert.equal(missing.result.isError, true);
+    assert.match(missing.result.content[0].text, /missing required input/);
+
+    const nope = await send({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "nope", arguments: {} } });
+    assert.equal(nope.result.isError, true);
+
+    const unknown = await send({ jsonrpc: "2.0", id: 6, method: "does/not/exist" });
+    assert.equal(unknown.error.code, -32601);
+  } finally {
+    child.stdin.end();
+    child.kill();
+  }
+});
