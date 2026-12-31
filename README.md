@@ -56,6 +56,22 @@ running in an interactive terminal). Secrets stay in your local config file; not
 | `playwright` | Real browser control via accessibility trees | — |
 | `context7` | Up-to-date library docs | optional API key |
 
+## What the smoke test measured (Node 22, Windows)
+
+`verify` performed a real `initialize → tools/list` handshake against the six free starter recipes at their pinned versions on 2026-12-31:
+
+| Recipe | Tools | Schema chars | Approx. tokens | Startup |
+|---|---|---|---|---|
+| `filesystem` | 18 | 22,758 | 5,690 | 6.9s |
+| `memory` | 9 | 15,730 | 3,933 | 3.2s |
+| `sequential-thinking` | 1 | 2,801 | 700 | 3.4s |
+| `everything` | 16 | 25,711 | 6,428 | 8.3s |
+| `playwright` | 25 | 21,857 | 5,464 | 7.9s |
+| `context7` | 2 | 5,891 | 1,473 | 9.0s |
+| **Total** | **71** | **94,748** | **~23,687** | **38.8s** |
+
+Method and caveats (timings include `npx` cold start; tokens ≈ schema chars ÷ 4): <https://dev.to/ai-era/one-command-to-add-an-mcp-server-and-smoke-test-it-71-tools-94748-schema-chars-across-6-servers-5dj1?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
+
 ## Need the rest, offline? Deploy Kit
 
 The paid **Deploy Kit** adds the six integration recipes — `github`, `postgres`, `slack`,
