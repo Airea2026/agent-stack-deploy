@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Airea2026/agent-stack-deploy",
   "title": "Agent Stack Deploy",
-  "description": "List, add and smoke-test MCP servers: real handshake, tool count, schema size.",
-  "version": "0.2.0",
+  "description": "Diagnose MCP client configs for free (doctor) and list, add and smoke-test MCP servers: real handshake, tool count, schema size.",
+  "version": "0.3.0",
   "websiteUrl": "https://airea2026.github.io/agent-stack-brief/deploy-kit.html",
   "repository": {
     "url": "https://github.com/Airea2026/agent-stack-deploy",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "agent-stack-deploy",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
