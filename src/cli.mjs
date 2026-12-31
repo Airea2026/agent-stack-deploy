@@ -25,8 +25,9 @@ The short alias \`agent-deploy\` works the same way.
 Recipes are data files under recipes/. Third-party servers are never bundled or modified:
 the recipe only stores the official package name, version and required inputs, and every
 credit (author, repo, license) is listed in CREDITS.md. The paid Deploy Kit adds the
-integration recipes and the one-click batch/fix scripts; set AGENT_STACK_KIT=<kit folder>
-to let this CLI read the kit's recipes.`;
+integration recipes, SOLUTIONS.md (a detailed solution per integration) and three one-click
+scripts — preflight.mjs (what is missing), fix.mjs (auto-repair) and up.mjs (batch deploy);
+set AGENT_STACK_KIT=<kit folder> to let this CLI read the kit's recipes.`;
 
 function parseArgs(argv) {
   const pos = [];

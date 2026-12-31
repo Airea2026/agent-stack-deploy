@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyServer } from "../src/mcp-client.mjs";
-import { afterValueLine, trackedUrl, SUPPORT_URL, KIT_URL, SITE, UTM } from "../src/links.mjs";
+import { afterValueLine, kitLine, KIT_OFFER, trackedUrl, SUPPORT_URL, KIT_URL, SITE, UTM } from "../src/links.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(dir, "..", "deploy.mjs");
@@ -120,4 +120,16 @@ test("mcp: tools/call returns the recipe catalogue, a non-writing add plan, and 
     child.stdin.end();
     child.kill();
   }
+});
+
+test("links: the kit offer names SOLUTIONS.md and the three one-click scripts, in the CLI output and help", () => {
+  for (const part of ["6 integration recipes", "SOLUTIONS.md", "preflight", "fix", "up"]) {
+    assert.ok(KIT_OFFER.includes(part), `KIT_OFFER must mention ${part}`);
+  }
+  assert.ok(kitLine("cli-list").includes(KIT_OFFER) && kitLine("cli-list").includes(KIT_URL));
+  assert.ok(afterValueLine("add").includes(KIT_OFFER), "the value line carries the same offer");
+  const help = spawnSync(process.execPath, [cli, "--help"], { encoding: "utf8" });
+  assert.match(help.stdout, /SOLUTIONS.md/);
+  assert.match(help.stdout, /preflight.mjs/);
+  assert.match(help.stdout, /three one-click/);
 });

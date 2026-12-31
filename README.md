@@ -135,11 +135,16 @@ the done-for-you part:
 
 - the six **integration recipes** — `github`, `postgres`, `slack`, `brave-search`, `firecrawl`,
   `mcp-remote` — which do not ship in this repository or in the npm package;
+- **`kit/SOLUTIONS.md`** — a detailed solution per integration: what it gives your agent, what
+  you are missing, where to get it, the exact command, how to verify and troubleshooting;
+- **`kit/scripts/preflight.mjs`** — one-click "what am I missing?": checks every recipe's required
+  inputs against your environment / `--set` values and prints `READY` or `MISSING` with where to
+  obtain each value (read-only, values never printed, `--json`);
 - **`kit/scripts/up.mjs`** — one command to prefetch every package, write all chosen servers into
   your client config in one go (with a backup) and verify each with a real handshake;
 - **`kit/scripts/fix.mjs`** — reads the `doctor` findings and repairs the auto-fixable ones
   (wrong root key, duplicate entries, unpinned known recipe), backing up the file first;
-- `preflight.json` (required inputs per recipe) and offline docs.
+- `preflight.json` (required inputs per recipe, with how-to-obtain hints) and offline docs.
 
 Links:
 
@@ -147,7 +152,8 @@ Links:
 - Deploy Kit ($9): <https://agent.pocketsflow.com/agent-stack-deploy-kit?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 - Landing page and the daily MCP changelog: <https://airea2026.github.io/agent-stack-brief/deploy-kit.html?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
-The CLI code in this repository stays MIT-licensed. The kit's own scripts (`up.mjs`, `fix.mjs`)
+The CLI code in this repository stays MIT-licensed. The kit's own scripts (`preflight.mjs`,
+`up.mjs`, `fix.mjs`) and `SOLUTIONS.md`
 are proprietary to Airea2026; the recipes are JSON metadata that credit each upstream project and
 never bundle upstream code. The kit scripts point the CLI at the kit folder with
 `AGENT_STACK_KIT=<kit folder>`; without that folder the CLI lists and installs only the free six.

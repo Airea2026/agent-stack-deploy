@@ -22,7 +22,7 @@ export function trackedUrl(base, content, { source = UTM.source } = {}) {
 }
 
 // What the paid Deploy Kit adds on top of the free CLI — one wording, used by every surface.
-export const KIT_OFFER = "6 integration recipes + one-click batch deploy & auto-fix scripts";
+export const KIT_OFFER = "6 integration recipes + SOLUTIONS.md + 3 one-click scripts (preflight, fix, up)";
 
 // The one-line kit offer. `content` is the utm_content of the surface that prints it
 // (cli-list, cli-doctor, ...). Callers decide when it is appropriate to show it.
