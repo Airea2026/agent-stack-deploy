@@ -1,10 +1,10 @@
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
-import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags, kitDir } from "./recipes.mjs";
+import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags, kitDir, PRO_RECIPE_IDS } from "./recipes.mjs";
 import { CLIENTS, clientTarget, serverEntry, mergeConfig, removeFromConfig, readConfig, writeConfig } from "./configs.mjs";
 import { verifyServer } from "./mcp-client.mjs";
-import { afterValueLine, kitLine } from "./links.mjs";
+import { afterValueLine, kitLine, unknownRecipeMessage } from "./links.mjs";
 import { diagnose, which } from "./doctor.mjs";
 import { runMcpServer } from "./mcp-server.mjs";
 import { VERSION } from "./version.mjs";
@@ -80,6 +80,17 @@ function formatResolved(resolved) {
   return [resolved.command, ...resolved.args].join(" ");
 }
 
+// getRecipe, but an unknown id that belongs to the Deploy Kit (or a remote-only integration)
+// gets a message that says where it lives instead of a bare "unknown recipe".
+function requireRecipe(id) {
+  try {
+    return getRecipe(id);
+  } catch (e) {
+    if (!/unknown recipe/.test(e.message)) throw e;
+    throw new Error(unknownRecipeMessage(id));
+  }
+}
+
 export async function main(argv = []) {
   const { pos, flags } = parseArgs(argv);
   const cmd = pos[0] || (flags.help ? "help" : "");
@@ -108,7 +119,10 @@ export async function main(argv = []) {
     for (const r of recipes) console.log(`${r.tier.padEnd(4)}  ${r.id.padEnd(20)} ${r.title} — ${r.summary}`);
     console.log(`\n${recipes.length} recipe(s). Add one with: agent-stack-deploy add <recipe> --client=claude --set NAME=VALUE`);
     // Offer line only on the listing surface; never after a failed command or with --json.
-    if (!kitDir()) console.log(`More recipes & time-savers: ${kitLine("cli-list")}`);
+    if (!kitDir()) {
+      console.log(`In the Deploy Kit (not in the free starter): ${PRO_RECIPE_IDS.join(", ")}`);
+      console.log(`More recipes & time-savers: ${kitLine("cli-list")}`);
+    }
     return 0;
   }
 
@@ -116,7 +130,7 @@ export async function main(argv = []) {
     const id = pos[1];
     if (!id) throw new Error("add needs a recipe id (run: agent-stack-deploy list)");
     const client = String(flags.client || "print");
-    const recipe = getRecipe(id);
+    const recipe = requireRecipe(id);
     const values = await gatherValues(recipe, { set: collectSets(argv) });
     const resolved = resolveRecipe(recipe, values);
     if (resolved.missing.length) {
@@ -163,7 +177,7 @@ export async function main(argv = []) {
   if (cmd === "verify") {
     const id = pos[1];
     if (!id) throw new Error("verify needs a recipe id");
-    const recipe = getRecipe(id);
+    const recipe = requireRecipe(id);
     const values = await gatherValues(recipe, { set: collectSets(argv) });
     const resolved = resolveRecipe(recipe, values);
     if (resolved.missing.length) {

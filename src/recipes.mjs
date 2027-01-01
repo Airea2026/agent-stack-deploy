@@ -12,6 +12,15 @@ const INPUT_TARGETS = ["arg", "env"];
 // package ships the free starter recipes and nothing else.
 export const KIT_ENV = "AGENT_STACK_KIT";
 
+// Single source for what each tier ships. The tests assert these lists match the recipe files
+// on disk, so the free/pro boundary in help, errors and list output cannot drift from the packs.
+export const FREE_RECIPE_IDS = ["filesystem", "memory", "sequential-thinking", "everything", "playwright", "context7"];
+export const PRO_RECIPE_IDS = ["postgres", "slack", "brave-search", "firecrawl", "mcp-remote"];
+// Integrations that intentionally have no local npm recipe: the honest answer is a remote server.
+export const REMOTE_ONLY_HINTS = {
+  github: "GitHub's official MCP server is remote (https://api.githubcopilot.com/mcp/, OAuth) — bridge it with the mcp-remote recipe and set url to that address",
+};
+
 export function kitDir() {
   const d = process.env[KIT_ENV];
   return d ? path.resolve(d) : null;

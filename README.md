@@ -114,17 +114,17 @@ nothing, it prints `No problems found.` and nothing else.
 
 ## What the smoke test measured (Node 22, Windows)
 
-`verify` performed a real `initialize → tools/list` handshake against the six free starter recipes at their pinned versions on 2026-12-31:
+`verify` performed a real `initialize → tools/list` handshake against the six free starter recipes at their pinned versions on 2027-01-02:
 
 | Recipe | Tools | Schema chars | Approx. tokens | Startup |
 |---|---|---|---|---|
-| `filesystem` | 18 | 22,758 | 5,690 | 6.9s |
-| `memory` | 9 | 15,730 | 3,933 | 3.2s |
-| `sequential-thinking` | 1 | 2,801 | 700 | 3.4s |
-| `everything` | 16 | 25,711 | 6,428 | 8.3s |
-| `playwright` | 25 | 21,857 | 5,464 | 7.9s |
-| `context7` | 2 | 5,891 | 1,473 | 9.0s |
-| **Total** | **71** | **94,748** | **~23,687** | **38.8s** |
+| `filesystem` | 18 | 23,606 | 5,902 | 5.0s |
+| `memory` | 9 | 15,730 | 3,933 | 3.6s |
+| `sequential-thinking` | 1 | 2,801 | 700 | 2.2s |
+| `everything` | 16 | 25,711 | 6,428 | 2.2s |
+| `playwright` | 25 | 21,857 | 5,464 | 2.1s |
+| `context7` | 2 | 6,124 | 1,531 | 7.7s |
+| **Total** | **71** | **95,829** | **~23,958** | **22.8s** |
 
 Method and caveats (timings include `npx` cold start; tokens ≈ schema chars ÷ 4): <https://dev.to/ai-era/one-command-to-add-an-mcp-server-and-smoke-test-it-71-tools-94748-schema-chars-across-6-servers-5dj1?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
@@ -133,8 +133,10 @@ Method and caveats (timings include `npx` cold start; tokens ≈ schema chars ÷
 The free npm package ships the six starter recipes and the diagnosis. The paid **Deploy Kit** is
 the done-for-you part:
 
-- the six **integration recipes** — `github`, `postgres`, `slack`, `brave-search`, `firecrawl`,
-  `mcp-remote` — which do not ship in this repository or in the npm package;
+- the five **integration recipes** — `postgres`, `slack`, `brave-search`, `firecrawl`,
+  `mcp-remote` — which do not ship in this repository or in the npm package.
+  GitHub's official MCP server is remote (`https://api.githubcopilot.com/mcp/`, OAuth) and is
+  bridged with the `mcp-remote` recipe, not with a local package;
 - **`kit/SOLUTIONS.md`** — a detailed solution per integration: what it gives your agent, what
   you are missing, where to get it, the exact command, how to verify and troubleshooting;
 - **`kit/scripts/preflight.mjs`** — one-click "what am I missing?": checks every recipe's required

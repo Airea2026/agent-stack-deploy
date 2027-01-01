@@ -5,7 +5,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyServer } from "../src/mcp-client.mjs";
-import { afterValueLine, kitLine, KIT_OFFER, trackedUrl, SUPPORT_URL, KIT_URL, SITE, UTM } from "../src/links.mjs";
+import { afterValueLine, kitLine, KIT_OFFER, trackedUrl, SUPPORT_URL, KIT_URL, SITE, UTM, unknownRecipeMessage } from "../src/links.mjs";
+import { PRO_RECIPE_IDS, FREE_RECIPE_IDS } from "../src/recipes.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(dir, "..", "deploy.mjs");
@@ -123,7 +124,7 @@ test("mcp: tools/call returns the recipe catalogue, a non-writing add plan, and 
 });
 
 test("links: the kit offer names SOLUTIONS.md and the three one-click scripts, in the CLI output and help", () => {
-  for (const part of ["6 integration recipes", "SOLUTIONS.md", "preflight", "fix", "up"]) {
+  for (const part of [`${PRO_RECIPE_IDS.length} integration recipes`, "SOLUTIONS.md", "preflight", "fix", "up"]) {
     assert.ok(KIT_OFFER.includes(part), `KIT_OFFER must mention ${part}`);
   }
   assert.ok(kitLine("cli-list").includes(KIT_OFFER) && kitLine("cli-list").includes(KIT_URL));
@@ -132,4 +133,24 @@ test("links: the kit offer names SOLUTIONS.md and the three one-click scripts, i
   assert.match(help.stdout, /SOLUTIONS.md/);
   assert.match(help.stdout, /preflight.mjs/);
   assert.match(help.stdout, /three one-click/);
+});
+
+test("free/pro boundary lists match the recipe files and the unknown-recipe message names where a recipe lives", () => {
+  const bundled = spawnSync(process.execPath, [cli, "list", "--json"], { encoding: "utf8" });
+  const ids = JSON.parse(bundled.stdout).map((r) => r.id);
+  assert.deepEqual([...ids].sort(), [...FREE_RECIPE_IDS].sort(), "FREE_RECIPE_IDS must mirror the recipes shipped in the package");
+  assert.equal(new Set([...FREE_RECIPE_IDS, ...PRO_RECIPE_IDS]).size, FREE_RECIPE_IDS.length + PRO_RECIPE_IDS.length, "free and pro ids must not overlap");
+  for (const id of PRO_RECIPE_IDS) {
+    const msg = unknownRecipeMessage(id);
+    assert.match(msg, /Deploy Kit/, `${id} must point at the Deploy Kit`);
+    assert.ok(msg.includes(KIT_URL), `${id} message must carry the tracked kit URL`);
+    const r = spawnSync(process.execPath, [cli, "add", id, "--client=print"], { encoding: "utf8" });
+    assert.notEqual(r.status, 0, `add ${id} must fail in the free package`);
+    assert.match(r.stderr + r.stdout, /Deploy Kit/);
+  }
+  assert.match(unknownRecipeMessage("github"), /api\.githubcopilot\.com\/mcp/);
+  assert.match(unknownRecipeMessage("nope-xyz"), /unknown recipe "nope-xyz"/);
+  const list = spawnSync(process.execPath, [cli, "list"], { encoding: "utf8" });
+  assert.match(list.stdout, /In the Deploy Kit \(not in the free starter\):/);
+  for (const id of PRO_RECIPE_IDS) assert.ok(list.stdout.includes(id), `list should name pro recipe ${id}`);
 });

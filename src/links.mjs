@@ -1,3 +1,5 @@
+import { FREE_RECIPE_IDS, PRO_RECIPE_IDS, REMOTE_ONLY_HINTS } from "./recipes.mjs";
+
 // Single source for every outbound link the CLI itself prints. Commands never inline a
 // store or site URL: they call trackedUrl()/afterValueLine() so the neutral UTM triple
 // (source/medium/campaign) cannot drift and only utm_content changes per surface.
@@ -22,7 +24,21 @@ export function trackedUrl(base, content, { source = UTM.source } = {}) {
 }
 
 // What the paid Deploy Kit adds on top of the free CLI — one wording, used by every surface.
-export const KIT_OFFER = "6 integration recipes + SOLUTIONS.md + 3 one-click scripts (preflight, fix, up)";
+// The count comes from PRO_RECIPE_IDS so it can never be a stale literal.
+export const KIT_OFFER = `${PRO_RECIPE_IDS.length} integration recipes + SOLUTIONS.md + 3 one-click scripts (preflight, fix, up)`;
+
+// Message for `add` / `verify` with an id that is not in the free starter. Names where the
+// recipe lives instead of a dead end — no nagging, one line, still exits non-zero.
+export function unknownRecipeMessage(id) {
+  const free = FREE_RECIPE_IDS.join(", ");
+  if (PRO_RECIPE_IDS.includes(id)) {
+    return `"${id}" is a Deploy Kit integration recipe, not part of the free starter (${free}). Deploy Kit — ${KIT_OFFER}, $9: ${trackedUrl(KIT_URL, "cli-unknown-recipe")}`;
+  }
+  if (REMOTE_ONLY_HINTS[id]) {
+    return `unknown recipe "${id}" — ${REMOTE_ONLY_HINTS[id]}. Free starter: ${free}. Deploy Kit: ${trackedUrl(KIT_URL, "cli-unknown-recipe")}`;
+  }
+  return `unknown recipe "${id}" (run: agent-stack-deploy list)`;
+}
 
 // The one-line kit offer. `content` is the utm_content of the surface that prints it
 // (cli-list, cli-doctor, ...). Callers decide when it is appropriate to show it.
