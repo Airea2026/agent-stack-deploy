@@ -1,0 +1,67 @@
+# Changelog — agent-stack-deploy
+
+All notable changes to the `agent-stack-deploy` CLI (npm package, `agent-deploy` alias) are
+documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning:
+SemVer. Dates are the UTC publication dates on npm. The paid Deploy Kit keeps its own record in
+`kit/CHANGELOG.md`.
+
+## [Unreleased]
+
+### Changed
+- Nothing released yet: v0.6.0 is in progress with the storefront closed. The CLI stays readable
+  and installable from npm; no new sales until the release gate and the buyer-value page are ready.
+
+## [0.5.0] - 2027-01-01
+
+### Added
+- `list` names the Deploy Kit integration recipes when the kit is not installed
+  (`In the Deploy Kit (not in the free starter): …`).
+- Unknown-recipe errors say where a recipe lives: pro ids point to the Deploy Kit, remote-only ids
+  (`github`) explain that the official server is remote and point to `mcp-remote`, anything else
+  keeps the plain `unknown recipe "<id>"` message.
+- `FREE_RECIPE_IDS` / `PRO_RECIPE_IDS` exported from `src/recipes.mjs` as the single free/pro boundary.
+
+### Changed
+- Free starter pins refreshed: `filesystem` 2.6.0 → 3.0.0, `memory` 2.2.4 → 2.2.5,
+  `context7` 4.9.21 → 4.9.22. README measurements re-run 2027-01-02 (71 tools, 95,829 schema chars,
+  ~23,958 tokens, 22.8 s total for the six free recipes).
+- `CREDITS.md` updated for the new pins and for the five integration recipes (postgres via DBHub,
+  slack, brave-search, firecrawl, mcp-remote).
+
+### Removed
+- The `github` recipe: `@modelcontextprotocol/server-github` is archived upstream.
+
+## [0.4.0] - 2026-12-31
+
+### Added
+- Kit-only integration recipes, loaded when `AGENT_STACK_KIT` points at an unpacked kit.
+- `mcp-remote` recipe for bridging remote MCP servers into stdio-only clients.
+- Kit offer copy aligned with `SOLUTIONS.md` and the three one-click scripts (preflight, fix, up).
+
+## [0.3.0] - 2026-12-31
+
+### Added
+- `doctor`: read-only diagnosis of the client config files (wrong root key, invalid JSON, missing
+  `command`/`args`, missing required inputs, duplicate entries, unpinned packages); `--live` runs
+  real `initialize → tools/list` handshakes; `--json` for machine-readable output.
+- npm package ships the free starter recipes only; integration recipes live in the paid kit.
+
+## [0.2.0] - 2026-12-31
+
+### Added
+- `mcp`: run as a stdio MCP server with the tools `list_servers`, `get_server`, `verify_server`
+  and `plan_add_server`.
+- Tracked support/kit link printed after a value-delivering command.
+
+## [0.1.1] - 2026-12-31
+
+### Fixed
+- Primary CLI name `agent-stack-deploy` in help and README; npm bin alias so `npx agent-stack-deploy` resolves.
+
+## [0.1.0] - 2026-12-31
+
+### Added
+- First release: `list`, `add`, `remove` and a real `verify` handshake (tool count, schema chars,
+  approximate tokens, startup time) for the free starter recipes.
+- Non-destructive merge into `.mcp.json` (Claude Code), `.cursor/mcp.json`,
+  `.vscode/mcp.json` and Claude Desktop, plus `--client=print`.

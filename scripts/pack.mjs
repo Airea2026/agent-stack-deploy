@@ -46,6 +46,7 @@ const core = (prefix, tierFilter, extra = []) => {
     entry(`${prefix}/package.json`, read("package.json")),
     entry(`${prefix}/LICENSE`, read("LICENSE")),
     entry(`${prefix}/CREDITS.md`, read("CREDITS.md")),
+    entry(`${prefix}/CHANGELOG.md`, read("CHANGELOG.md")),
     entry(`${prefix}/README.md`, read("README.md")),
     entry(`${prefix}/QUICKSTART.md`, read("QUICKSTART.md")),
     ...launchers.map((l) => entry(`${prefix}/${l.name}`, l.data)),
