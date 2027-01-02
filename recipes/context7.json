@@ -3,6 +3,7 @@
   "title": "Context7",
   "summary": "Pull up-to-date library documentation and code examples into the agent.",
   "tier": "free",
+  "node": ">=20.18.1",
   "command": "npx",
   "args": [
     "-y",

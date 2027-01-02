@@ -2,7 +2,7 @@
 
 One command to wire an MCP server into your AI client — and one command to smoke-test it.
 
-- **Zero dependencies.** Single Node.js ≥18 CLI (`deploy.mjs`), no install step needed beyond `git clone` or unzip.
+- **Zero dependencies.** Single Node.js CLI (`deploy.mjs`), Node ≥22 — tested on Node 22.23.4 on Windows 11 and Ubuntu 22.04 (WSL2). No install step needed beyond `git clone` or unzip.
 - **Data-driven recipes.** Each server is a small JSON file: official npm package, pinned version, required inputs, upstream credit.
 - **No bundled third-party code.** Recipes only point at the official package; `npx` fetches it from npm at run time. Copyright stays with the original authors — see [CREDITS.md](CREDITS.md).
 - **Honest smoke test.** `verify` performs a real MCP `initialize → tools/list` handshake and reports tool count, schema size and startup time.
@@ -132,6 +132,22 @@ nothing, it prints `No problems found.` and nothing else.
 | **Total** | **71** | **95,829** | **~23,958** | **22.8s** |
 
 Method and caveats (timings include `npx` cold start; tokens ≈ schema chars ÷ 4): <https://dev.to/ai-era/one-command-to-add-an-mcp-server-and-smoke-test-it-71-tools-94748-schema-chars-across-6-servers-5dj1?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
+
+### Node versions the starter servers declare
+
+Taken from the npm `engines` field of each pinned version on 2027-01-02 (also mirrored in each
+recipe's `node` field; `add` and `verify` print a warning when your Node is below it):
+
+| Recipe | Upstream `engines.node` | Measured on Node 22.23.4 |
+|---|---|---|
+| `filesystem`, `memory`, `sequential-thinking`, `everything` | `>=24` | handshake OK (below declared range) |
+| `playwright` | `>=20` | handshake OK |
+| `context7` | `>=20.18.1` | handshake OK |
+
+Read the last column as what we observed, not as a support promise: the four `@modelcontextprotocol`
+reference servers declare Node ≥24, so on Node 22 they run outside their declared range. Use Node 24
+if you want to stay inside it. Those four packages are also mid-transition from MIT to Apache-2.0
+(their `LICENSE` file is the authority — see [CREDITS.md](CREDITS.md)).
 
 ## Need the rest? Deploy Kit
 

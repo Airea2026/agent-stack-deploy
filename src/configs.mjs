@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -69,7 +69,39 @@ export function readConfig(file) {
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
 
+// Atomic replace: write a sibling temp file, then rename over the target. A crash or a full disk
+// leaves the previous config intact instead of a truncated JSON file the client cannot read.
 export function writeConfig(file, text) {
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, text);
+  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    writeFileSync(tmp, text);
+    renameSync(tmp, file);
+  } finally {
+    if (existsSync(tmp)) {
+      try {
+        unlinkSync(tmp);
+      } catch {
+        /* best effort: the target already holds the new text */
+      }
+    }
+  }
+}
+
+// Put one server back to its pre-run state: restore the previous entry when there was one,
+// otherwise remove the id. The Deploy Kit's up script uses this to roll back a server whose
+// handshake failed after the config had already been written.
+export function restoreServer(text, id, previousEntry, shape) {
+  let data;
+  try {
+    data = text && text.trim() ? JSON.parse(text) : {};
+  } catch {
+    throw new Error("existing config is not valid JSON; refusing to edit it");
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("existing config root must be a JSON object");
+  const key = rootKey(shape);
+  if (!data[key] || typeof data[key] !== "object" || Array.isArray(data[key])) data[key] = {};
+  if (previousEntry === undefined || previousEntry === null) delete data[key][id];
+  else data[key][id] = previousEntry;
+  return JSON.stringify(data, null, 2) + "\n";
 }

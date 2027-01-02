@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
-import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags, kitDir, PRO_RECIPE_IDS } from "./recipes.mjs";
+import { loadRecipes, getRecipe, resolveRecipe, parseSetFlags, kitDir, nodeSatisfies, PRO_RECIPE_IDS } from "./recipes.mjs";
 import { CLIENTS, clientTarget, serverEntry, mergeConfig, removeFromConfig, readConfig, writeConfig } from "./configs.mjs";
 import { verifyServer } from "./mcp-client.mjs";
 import { afterValueLine, kitLine, unknownRecipeMessage } from "./links.mjs";
@@ -84,6 +84,17 @@ function formatResolved(resolved) {
 
 // getRecipe, but an unknown id that belongs to the Deploy Kit (or a remote-only integration)
 // gets a message that says where it lives instead of a bare "unknown recipe".
+// The upstream package declares a newer Node than the one running: warn on stderr (never block,
+// never pollute --print / --json stdout). The declaration is the upstream's; our measurements can
+// differ, so the wording says "declares", not "fails".
+function warnNode(recipe) {
+  if (recipe.node && !nodeSatisfies(recipe.node)) {
+    console.error(
+      `warning: ${recipe.id} declares Node ${recipe.node} (upstream engines); this is Node ${process.versions.node} — npx may warn and the server runs outside its declared range`,
+    );
+  }
+}
+
 function requireRecipe(id) {
   try {
     return getRecipe(id);
@@ -135,6 +146,7 @@ export async function main(argv = []) {
     const recipe = requireRecipe(id);
     const values = await gatherValues(recipe, { set: collectSets(argv) });
     const resolved = resolveRecipe(recipe, values);
+    warnNode(recipe);
     if (resolved.missing.length) {
       throw new Error(`missing required input(s): ${resolved.missing.map((m) => m.name).join(", ")} — pass --set ${resolved.missing[0].name}=... (non-interactive shell)`);
     }
@@ -182,6 +194,7 @@ export async function main(argv = []) {
     const recipe = requireRecipe(id);
     const values = await gatherValues(recipe, { set: collectSets(argv) });
     const resolved = resolveRecipe(recipe, values);
+    warnNode(recipe);
     if (resolved.missing.length) {
       const msg = `missing required input(s): ${resolved.missing.map((m) => m.name).join(", ")} — pass --set NAME=VALUE`;
       if (flags.json) console.log(JSON.stringify({ id, ok: false, error: msg }, null, 2));

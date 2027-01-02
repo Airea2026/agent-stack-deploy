@@ -3,6 +3,7 @@
   "title": "Everything (reference test server)",
   "summary": "Reference server that exercises every MCP feature; useful for client smoke tests.",
   "tier": "free",
+  "node": ">=24",
   "command": "npx",
   "args": [
     "-y",
@@ -12,7 +13,7 @@
   "credit": {
     "project": "modelcontextprotocol/servers",
     "authors": "Anthropic and MCP contributors",
-    "license": "MIT (see upstream LICENSE)",
+    "license": "MIT -> Apache-2.0 transition (see upstream LICENSE)",
     "repo": "https://github.com/modelcontextprotocol/servers"
   }
 }

@@ -1,11 +1,11 @@
 {
   "name": "agent-stack-deploy",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "One command to wire an MCP server into your client and smoke-test it. Zero dependencies. Also runs as an MCP server itself.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "bin": {
     "agent-stack-deploy": "./deploy.mjs",

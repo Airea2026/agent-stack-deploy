@@ -11,6 +11,29 @@ SemVer. Dates are the UTC publication dates on npm. The paid Deploy Kit keeps it
 - v0.6.0 is in progress with the storefront closed. The CLI stays installable from npm; no new
   sales until the release gate and the buyer-value page are ready.
 
+## [0.5.2] - 2027-01-02
+
+Found by a hostile re-check of what the CLI claims, against npm metadata and a second OS.
+
+### Fixed
+- Windows handshake for `command: "node"` servers: `verify` / `doctor --live` rewrote `node` to
+  `node.cmd`, which does not exist (only npm/npx ship .cmd shims), so a working server failed its
+  handshake. Only `npx` and `npm` are rewritten now; regression test with a stdio fixture server.
+- `writeConfig` is atomic (temp file in the same folder + rename): a crash or full disk can no
+  longer leave a truncated client config behind.
+- Runtime claims match npm: each free recipe carries the `node` range its pinned version declares
+  (`filesystem`, `memory`, `sequential-thinking`, `everything` >=24; `playwright` >=20;
+  `context7` >=20.18.1). `add` and `verify` print a warning on stderr when the running Node is
+  below it, keeping `--print` / `--json` stdout clean. `engines.node` is now `>=22`: 22.23.4 is
+  what was tested, on Windows 11 and Ubuntu 22.04 (the CLI test suite passes on both).
+- Credits checked against npm and each tarball's LICENSE file: the four `@modelcontextprotocol`
+  reference servers are mid-transition from MIT to Apache-2.0 (npm `license`: SEE LICENSE IN
+  LICENSE), not plain MIT.
+
+### Added
+- `restoreServer()` in `src/configs.mjs`: put one server back to its pre-run state (previous
+  entry, or removed) — used by the Deploy Kit's `up.mjs` rollback.
+
 ## [0.5.1] - 2027-01-02
 
 ### Added

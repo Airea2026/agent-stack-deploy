@@ -9,7 +9,9 @@ export function verifyServer(spec, { timeoutMs = 90000, cwd } = {}) {
     const env = { ...process.env, ...(spec.env || {}) };
     const win = process.platform === "win32";
     const baseCmd = String(spec.command || "");
-    const command = win && /^(npx|npm|node)$/.test(baseCmd) ? `${baseCmd}.cmd` : baseCmd;
+    // On Windows npm/npx are batch shims (npx.cmd), but node itself is node.exe — appending .cmd
+    // to "node" made spawn look for a file that does not exist. Only the two shims are rewritten.
+    const command = win && /^(npx|npm)$/.test(baseCmd) ? `${baseCmd}.cmd` : baseCmd;
     const args = (spec.args || []).map((a) => (win && /\s/.test(String(a)) ? `"${a}"` : String(a)));
     let child;
     try {

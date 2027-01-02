@@ -34,6 +34,7 @@ export function validateRecipe(r) {
   }
   if (r.id && !/^[a-z0-9][a-z0-9-]*$/.test(r.id)) errs.push(`id "${r.id}" must be lowercase kebab-case`);
   if (!Array.isArray(r.args)) errs.push("args must be an array");
+  if (r.node !== undefined && (typeof r.node !== "string" || !/^>=/.test(r.node))) errs.push('node must look like ">=22.5.0"');
   if (!TIERS.includes(r.tier)) errs.push(`tier must be one of ${TIERS.join("/")}`);
   if (!r.credit || !r.credit.authors || !r.credit.license || !r.credit.repo) {
     errs.push("credit needs authors, license and repo (upstream attribution is mandatory)");
@@ -93,6 +94,22 @@ export function packageName(spec) {
 // Pinned means an explicit numeric version after the name: @1.2.3 / @2025.4.8 (not @latest, not bare).
 export function isPinned(spec) {
   return !!spec && /@\d/.test(spec);
+}
+
+// Upstream `engines.node` requirement mirrored on the recipe ("node": ">=24" or ">=22.5.0").
+// Only the ">=" form npm uses for these packages is understood; anything else is treated as
+// "no requirement" rather than blocking the user on a parsing guess.
+export function nodeSatisfies(range, version = process.versions.node) {
+  if (!range) return true;
+  const m = /^>=\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(range).trim());
+  if (!m) return true;
+  const want = [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0)];
+  const have = String(version).split(".").map((n) => Number(n) || 0);
+  for (let i = 0; i < 3; i++) {
+    if (have[i] > want[i]) return true;
+    if (have[i] < want[i]) return false;
+  }
+  return true;
 }
 
 // Resolve a recipe with supplied values into a concrete command/args/env pair.

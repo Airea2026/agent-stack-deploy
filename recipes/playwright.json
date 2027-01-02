@@ -3,6 +3,7 @@
   "title": "Playwright",
   "summary": "Drive a real browser (navigate, click, snapshot) through accessibility trees.",
   "tier": "free",
+  "node": ">=20",
   "command": "npx",
   "args": [
     "-y",
