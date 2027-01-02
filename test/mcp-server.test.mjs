@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyServer } from "../src/mcp-client.mjs";
-import { afterValueLine, kitLine, KIT_OFFER, trackedUrl, SUPPORT_URL, KIT_URL, SITE, UTM, unknownRecipeMessage } from "../src/links.mjs";
+import { afterValueLine, kitLine, KIT_OFFER, trackedUrl, STORE_OPEN, UPDATES_URL, SUPPORT_URL, KIT_URL, SITE, UTM, unknownRecipeMessage } from "../src/links.mjs";
 import { PRO_RECIPE_IDS, FREE_RECIPE_IDS } from "../src/recipes.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -16,7 +16,10 @@ test("links: every CLI-printed URL carries the neutral UTM triple and a surface-
   assert.equal(UTM.medium, "referral");
   assert.equal(UTM.campaign, "agent-stack-brief");
   const line = afterValueLine("verify");
-  for (const base of [SUPPORT_URL, KIT_URL, SITE]) {
+  // While the store is closed the line carries the status page, never a store URL.
+  const targets = STORE_OPEN ? [SUPPORT_URL, KIT_URL, SITE] : [UPDATES_URL, SITE];
+  if (!STORE_OPEN) assert.ok(!/pocketsflow\.com/.test(line), "closed store: no store link in the value line");
+  for (const base of targets) {
     const url = trackedUrl(base, "cli-verify");
     assert.ok(line.includes(url), `missing ${url}`);
     const u = new URL(url);
@@ -127,8 +130,16 @@ test("links: the kit offer names SOLUTIONS.md and the three one-click scripts, i
   for (const part of [`${PRO_RECIPE_IDS.length} integration recipes`, "SOLUTIONS.md", "preflight", "fix", "up"]) {
     assert.ok(KIT_OFFER.includes(part), `KIT_OFFER must mention ${part}`);
   }
-  assert.ok(kitLine("cli-list").includes(KIT_OFFER) && kitLine("cli-list").includes(KIT_URL));
-  assert.ok(afterValueLine("add").includes(KIT_OFFER), "the value line carries the same offer");
+  const offerLine = kitLine("cli-list");
+  assert.ok(offerLine.includes(KIT_OFFER));
+  if (STORE_OPEN) {
+    assert.ok(offerLine.includes(KIT_URL));
+    assert.ok(afterValueLine("add").includes(KIT_OFFER), "the value line carries the same offer");
+  } else {
+    assert.ok(offerLine.includes(UPDATES_URL) && !offerLine.includes("pocketsflow"), "closed store: the offer points at the status page");
+    assert.match(afterValueLine("add"), /paused/, "closed store: the value line says so");
+    assert.ok(!/\$9|from \$1/.test(afterValueLine("add")), "closed store: no price is quoted");
+  }
   const help = spawnSync(process.execPath, [cli, "--help"], { encoding: "utf8" });
   assert.match(help.stdout, /SOLUTIONS.md/);
   assert.match(help.stdout, /preflight.mjs/);
@@ -143,7 +154,7 @@ test("free/pro boundary lists match the recipe files and the unknown-recipe mess
   for (const id of PRO_RECIPE_IDS) {
     const msg = unknownRecipeMessage(id);
     assert.match(msg, /Deploy Kit/, `${id} must point at the Deploy Kit`);
-    assert.ok(msg.includes(KIT_URL), `${id} message must carry the tracked kit URL`);
+    assert.ok(msg.includes(STORE_OPEN ? KIT_URL : UPDATES_URL), `${id} message must carry the tracked status URL`);
     const r = spawnSync(process.execPath, [cli, "add", id, "--client=print"], { encoding: "utf8" });
     assert.notEqual(r.status, 0, `add ${id} must fail in the free package`);
     assert.match(r.stderr + r.stdout, /Deploy Kit/);

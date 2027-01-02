@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
@@ -16,8 +17,9 @@ Usage:
   agent-stack-deploy add <recipe> --client=<${Object.keys(CLIENTS).join("|")}|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
   agent-stack-deploy remove <recipe> --client=<${Object.keys(CLIENTS).join("|")}> [--cwd=<dir>]
   agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
-  agent-stack-deploy doctor [--client=<name>] [--cwd=<dir>] [--live] [--json]
+  agent-stack-deploy doctor [--client=<name>] [--cwd=<dir>] [--live] [--json] [--report=<file>]
                               diagnose the client configs (free); --live also runs the real handshake
+                              --report writes the full findings as JSON (no secret values) to share or archive
   agent-stack-deploy mcp      run as a stdio MCP server (tools: list_servers, get_server, verify_server, plan_add_server)
 
 The short alias \`agent-deploy\` works the same way.
@@ -210,11 +212,25 @@ export async function main(argv = []) {
       live: !!flags.live,
       timeoutMs: flags.timeout ? Number(flags.timeout) : 60000,
     });
+    // --report[=<file>]: the same findings as a JSON file you can attach to a ticket or diff later.
+    // default name diag.json in the current directory; relative paths resolve against it.
+    let reportFile = null;
+    if (flags.report !== undefined) {
+      const target = path.resolve(flags.report === true || flags.report === "" ? "diag.json" : String(flags.report));
+      try {
+        writeFileSync(target, JSON.stringify(res, null, 2) + "\n", "utf8");
+      } catch (e) {
+        throw new Error(`cannot write the report to ${target}: ${e.code || e.message}`);
+      }
+      reportFile = target;
+    }
     if (flags.json) {
+      if (reportFile) console.error(`Report written: ${reportFile}`);
       console.log(JSON.stringify(res, null, 2));
       return res.summary.errors ? 1 : 0;
     }
     const s = res.summary;
+    if (reportFile) console.log(`Report written: ${reportFile} (${s.total} finding(s); config paths and env names only, no secret values)`);
     console.log(`agent-stack-deploy doctor ${res.version} — scanned ${s.scanned} config(s), ${s.servers} server entr${s.servers === 1 ? "y" : "ies"}, ${s.total} issue(s)`);
     for (const c of res.clients) if (!c.exists) console.log(`  ${c.client.padEnd(14)} no config at ${c.file}`);
     for (const i of res.issues) {

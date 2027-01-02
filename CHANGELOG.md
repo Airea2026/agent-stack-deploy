@@ -8,8 +8,23 @@ SemVer. Dates are the UTC publication dates on npm. The paid Deploy Kit keeps it
 ## [Unreleased]
 
 ### Changed
-- Nothing released yet: v0.6.0 is in progress with the storefront closed. The CLI stays readable
-  and installable from npm; no new sales until the release gate and the buyer-value page are ready.
+- v0.6.0 is in progress with the storefront closed. The CLI stays installable from npm; no new
+  sales until the release gate and the buyer-value page are ready.
+
+## [0.5.1] - 2027-01-02
+
+### Added
+- `doctor --report[=<file>]` writes the full diagnosis as JSON (default `diag.json` in the current
+  directory): clients, issues with `code`/`severity`/`fixable`, `--live` handshake results and the
+  summary. Config paths and env var names only — never an env value or token — so the file can be
+  attached to an issue. `--json --report=<file>` keeps stdout pure JSON and logs the path to stderr.
+
+### Changed
+- Store links in CLI output respect the closed storefront. While the Deploy Kit is paused
+  (`STORE_OPEN = false` in `src/links.mjs`, the single switch), the kit offer, the after-value line
+  and the unknown-recipe hint point at the status page (`/updates.html`) with the same neutral UTM
+  instead of a checkout that returns 404, and no price is quoted. `$9` / `support from $1` return
+  when the store reopens and the flag flips.
 
 ## [0.5.0] - 2027-01-01
 

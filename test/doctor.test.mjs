@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { diagnose } from "../src/doctor.mjs";
+import { STORE_OPEN } from "../src/links.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(dir, "..", "deploy.mjs");
@@ -95,7 +96,11 @@ test("cli doctor: auto-fixable findings print the kit line with cli-doctor UTM, 
   assert.equal(r.status, 0, "only warnings: exit 0");
   assert.match(r.stdout, /W_SHAPE/);
   assert.match(r.stdout, /utm_content=cli-doctor/);
-  assert.match(r.stdout, /agent-stack-deploy-kit/);
+  if (STORE_OPEN) assert.match(r.stdout, /agent-stack-deploy-kit/);
+  else {
+    assert.match(r.stdout, /updates\.html/);
+    assert.ok(!r.stdout.includes("pocketsflow"), "closed store: the offer must not link a closed checkout");
+  }
 
   const withKit = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd], { encoding: "utf8", env: { ...process.env, AGENT_STACK_KIT: kitFixture } });
   assert.match(withKit.stdout, /Auto-fix: node .*scripts[\\/]fix\.mjs/);
@@ -113,3 +118,53 @@ test("cli doctor --json returns the machine-readable report and exits 1 only on 
 });
 
 test.after(() => rmSync(tmpRoot, { recursive: true, force: true }));
+
+test("cli doctor --report writes the findings to a file and never includes secret values", () => {
+  const cwd = fresh("report");
+  const secret = "sk-live-DO-NOT-PRINT-9f3a";
+  write(path.join(cwd, ".mcp.json"), {
+    mcpServers: {
+      filesystem: { command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem"], env: { SOME_TOKEN: secret } },
+    },
+  });
+  const target = path.join(cwd, "out", "diag.json");
+  mkdirSync(path.dirname(target), { recursive: true });
+  const r = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd, `--report=${target}`], { encoding: "utf8" });
+  assert.equal(r.status, 0, "warnings only: exit 0");
+  assert.ok(existsSync(target), "report file written");
+  const text = readFileSync(target, "utf8");
+  assert.ok(!text.includes(secret), "report must never contain an env value");
+  const rep = JSON.parse(text);
+  assert.equal(rep.tool, "agent-stack-deploy");
+  assert.ok(typeof rep.version === "string" && rep.generatedAt, "report carries tool version and timestamp");
+  assert.ok(rep.summary.total >= 1 && rep.issues.length === rep.summary.total, "issues match the summary");
+  assert.ok(rep.issues.some((i) => i.code === "W_UNPINNED"), "findings are in the report");
+  assert.equal(rep.cwd, cwd, "report records where it was scanned");
+  assert.ok(r.stdout.includes("Report written") && r.stdout.includes(target));
+
+  const j = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd, "--json", `--report=${target}`], { encoding: "utf8" });
+  assert.equal(j.status, 0);
+  assert.equal(JSON.parse(j.stdout).issues.length, rep.issues.length, "--json stdout stays pure JSON");
+  assert.match(j.stderr, /Report written/);
+});
+
+test("cli doctor --report without a value writes diag.json in the current directory", () => {
+  const cwd = fresh("report-default");
+  write(path.join(cwd, ".cursor", "mcp.json"), "{ not json");
+  const r = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd, "--report"], { cwd, encoding: "utf8" });
+  assert.equal(r.status, 1, "invalid JSON is an error");
+  const f = path.join(cwd, "diag.json");
+  assert.ok(existsSync(f), "diag.json created in cwd");
+  const rep = JSON.parse(readFileSync(f, "utf8"));
+  assert.ok(rep.issues.some((i) => i.code === "E_JSON"), "the parse error is in the report");
+});
+
+test("cli doctor --report to a path that cannot be written fails with one clear line, no stack trace", () => {
+  const cwd = fresh("report-bad");
+  const dirAsFile = path.join(cwd, "a-directory");
+  mkdirSync(dirAsFile, { recursive: true });
+  const r = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd, `--report=${dirAsFile}`], { encoding: "utf8" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /cannot write the report to/);
+  assert.ok(!/\n\s+at /.test(r.stderr), "no stack trace");
+});

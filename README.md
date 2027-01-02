@@ -49,7 +49,7 @@ agent-stack-deploy list [--tier=free|pro] [--json]
 agent-stack-deploy add <recipe> --client=<claude|cursor|vscode|claude-desktop|print> [--cwd=<dir>] [--set=NAME=VALUE ...]
 agent-stack-deploy remove <recipe> --client=<client> [--cwd=<dir>]
 agent-stack-deploy verify <recipe> [--set=NAME=VALUE ...] [--timeout=90000] [--json]
-agent-stack-deploy doctor [--client=<name>] [--cwd=<dir>] [--live] [--json]
+agent-stack-deploy doctor [--client=<name>] [--cwd=<dir>] [--live] [--json] [--report=<file>]
 agent-stack-deploy mcp
 ```
 
@@ -84,7 +84,12 @@ setup — read-only, offline, no telemetry, no config file is changed:
 npx agent-stack-deploy doctor            # config checks per client
 npx agent-stack-deploy doctor --live     # also runs the real initialize/tools/list handshake
 npx agent-stack-deploy doctor --json     # machine-readable report (mcp-health style)
+npx agent-stack-deploy doctor --report=diag.json   # save the findings to a file (default diag.json)
 ```
+
+`--report` writes the same JSON as `--json` to a file so it can be attached to an issue or
+diffed later: config paths, issue codes and env var names only — never an env value or token.
+Combine with `--live` to include the handshake results (tool count, schema chars, tokens/turn, ms).
 
 What it checks:
 
@@ -129,6 +134,10 @@ nothing, it prints `No problems found.` and nothing else.
 Method and caveats (timings include `npx` cold start; tokens ≈ schema chars ÷ 4): <https://dev.to/ai-era/one-command-to-add-an-mcp-server-and-smoke-test-it-71-tools-94748-schema-chars-across-6-servers-5dj1?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
 ## Need the rest? Deploy Kit
+
+> **Sales of the paid kits are paused while v0.6 is finished** (audit: the deliverables did not
+> yet match the listings). The free CLI and starter recipes stay installable; what changed and
+> what is next: <https://airea2026.github.io/agent-stack-brief/updates.html?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
 The free npm package ships the six starter recipes and the diagnosis. The paid **Deploy Kit** is
 the done-for-you part:
