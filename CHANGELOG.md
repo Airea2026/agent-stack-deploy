@@ -5,6 +5,14 @@ documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 SemVer. Dates are the UTC publication dates on npm. The paid Deploy Kit keeps its own record in
 `kit/CHANGELOG.md`.
 
+## [0.6.1] - 2027-01-02
+
+### Changed
+- Official site and store moved to the brand domains: every link the CLI prints now points at
+  `https://aieras.cc/` (daily brief, updates page) and `https://age.aieras.cc/<slug>` (Support & Kit,
+  Deploy Kit, starter zip). Neutral UTM tags are unchanged. No command behaviour changed.
+- `package.json` homepage and `server.json` websiteUrl follow the same single source (`src/links.mjs`).
+
 ## [0.6.0] - 2027-01-02
 
 ### Added

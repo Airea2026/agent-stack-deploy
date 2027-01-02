@@ -19,7 +19,7 @@ test("CREDITS.md credits every recipe by package and upstream repo", () => {
 
 test("README links back to the shop and site carry the github channel UTM", () => {
   const readme = readFileSync(path.join(root, "README.md"), "utf8");
-  const own = [...readme.matchAll(/<(https:\/\/(?:airea2026\.github\.io|agent\.pocketsflow\.com)[^>]+)>/g)].map((m) => m[1]);
+  const own = [...readme.matchAll(/<(https:\/\/(?:aieras\.cc|age\.aieras\.cc)[^>]+)>/g)].map((m) => m[1]);
   assert.ok(own.length >= 3, "expected shop and site links in README");
   for (const u of own) {
     const url = new URL(u);
@@ -34,5 +34,18 @@ test("no recipe bundles upstream code and every package is pinned", () => {
   for (const r of loadRecipes()) {
     const pkgArg = r.args.find((a) => !a.startsWith("-") && a.includes("@"));
     assert.match(pkgArg, /@\d/, `${r.id}: package version must be pinned, got ${pkgArg}`);
+  }
+});
+
+test("official links point at aieras.cc (site) and age.aieras.cc (store) — no old hosts", () => {
+  const links = readFileSync(path.join(root, "src", "links.mjs"), "utf8");
+  assert.ok(links.includes('"https://aieras.cc/"'), "SITE must be https://aieras.cc/");
+  for (const host of ["https://age.aieras.cc/agent-stack-brief", "https://age.aieras.cc/agent-stack-deploy-kit", "https://age.aieras.cc/agent-stack-deploy-starter"]) {
+    assert.ok(links.includes(host), `missing ${host}`);
+  }
+  for (const file of ["src/links.mjs", "README.md", "package.json", "server.json"]) {
+    const text = readFileSync(path.join(root, file), "utf8");
+    assert.ok(!/agent\.pocketsflow\.com/.test(text), `${file} still mentions the old store host`);
+    assert.ok(!/airea2026\.github\.io\/agent-stack-brief/.test(text), `${file} still mentions the old site host`);
   }
 });

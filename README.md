@@ -173,9 +173,9 @@ public GitHub issue titled `support:` (first reply within 48 hours:
 
 Links:
 
-- Free starter zip: <https://agent.pocketsflow.com/agent-stack-deploy-starter?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
-- Deploy Kit ($9): <https://agent.pocketsflow.com/agent-stack-deploy-kit?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
-- Landing page and the daily MCP changelog: <https://airea2026.github.io/agent-stack-brief/deploy-kit.html?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
+- Free starter zip: <https://age.aieras.cc/agent-stack-deploy-starter?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
+- Deploy Kit ($9): <https://age.aieras.cc/agent-stack-deploy-kit?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
+- Landing page and the daily MCP changelog: <https://aieras.cc/deploy-kit.html?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
 
 The CLI code in this repository stays MIT-licensed. The kit's own scripts (`preflight.mjs`,
 `up.mjs`, `fix.mjs`) and `SOLUTIONS.md`

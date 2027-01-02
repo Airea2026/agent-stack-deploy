@@ -3,11 +3,11 @@ import { FREE_RECIPE_IDS, PRO_RECIPE_IDS, REMOTE_ONLY_HINTS } from "./recipes.mj
 // Single source for every outbound link the CLI itself prints. Commands never inline a
 // store or site URL: they call trackedUrl()/afterValueLine() so the neutral UTM triple
 // (source/medium/campaign) cannot drift and only utm_content changes per surface.
-export const SITE = "https://airea2026.github.io/agent-stack-brief/";
+export const SITE = "https://aieras.cc/";
 export const UPDATES_URL = `${SITE}updates.html`;
-export const SUPPORT_URL = "https://agent.pocketsflow.com/agent-stack-brief";
-export const KIT_URL = "https://agent.pocketsflow.com/agent-stack-deploy-kit";
-export const STARTER_URL = "https://agent.pocketsflow.com/agent-stack-deploy-starter";
+export const SUPPORT_URL = "https://age.aieras.cc/agent-stack-brief";
+export const KIT_URL = "https://age.aieras.cc/agent-stack-deploy-kit";
+export const STARTER_URL = "https://age.aieras.cc/agent-stack-deploy-starter";
 
 // Single switch for the paid storefront. While false, every store link the CLI would print is
 // replaced by the status page: a free user never lands on a closed checkout, and no price is

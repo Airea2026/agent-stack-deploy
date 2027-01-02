@@ -18,7 +18,7 @@ test("links: every CLI-printed URL carries the neutral UTM triple and a surface-
   const line = afterValueLine("verify");
   // While the store is closed the line carries the status page, never a store URL.
   const targets = STORE_OPEN ? [SUPPORT_URL, KIT_URL, SITE] : [UPDATES_URL, SITE];
-  if (!STORE_OPEN) assert.ok(!/pocketsflow\.com/.test(line), "closed store: no store link in the value line");
+  if (!STORE_OPEN) assert.ok(!/(pocketsflow\.com|age\.aieras\.cc|aieras\.cc)/.test(line), "closed store: no store link in the value line");
   for (const base of targets) {
     const url = trackedUrl(base, "cli-verify");
     assert.ok(line.includes(url), `missing ${url}`);
@@ -136,7 +136,7 @@ test("links: the kit offer names SOLUTIONS.md and the three one-click scripts, i
     assert.ok(offerLine.includes(KIT_URL));
     assert.ok(afterValueLine("add").includes(KIT_OFFER), "the value line carries the same offer");
   } else {
-    assert.ok(offerLine.includes(UPDATES_URL) && !offerLine.includes("pocketsflow"), "closed store: the offer points at the status page");
+    assert.ok(offerLine.includes(UPDATES_URL) && !offerLine.includes("pocketsflow") && !offerLine.includes("age.aieras.cc"), "closed store: the offer points at the status page");
     assert.match(afterValueLine("add"), /paused/, "closed store: the value line says so");
     assert.ok(!/\$9|from \$1/.test(afterValueLine("add")), "closed store: no price is quoted");
   }

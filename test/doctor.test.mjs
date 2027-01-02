@@ -84,7 +84,7 @@ test("cli doctor: a clean config prints no problems and no store link", () => {
   const r = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /No problems found\./);
-  assert.ok(!r.stdout.includes("pocketsflow"), "no store link when there is nothing to fix");
+  assert.ok(!r.stdout.includes("age.aieras.cc") && !r.stdout.includes("pocketsflow"), "no store link when there is nothing to fix");
 });
 
 test("cli doctor: auto-fixable findings print the kit line with cli-doctor UTM, or the fix script when the kit is present", () => {
@@ -99,12 +99,12 @@ test("cli doctor: auto-fixable findings print the kit line with cli-doctor UTM, 
   if (STORE_OPEN) assert.match(r.stdout, /agent-stack-deploy-kit/);
   else {
     assert.match(r.stdout, /updates\.html/);
-    assert.ok(!r.stdout.includes("pocketsflow"), "closed store: the offer must not link a closed checkout");
+    assert.ok(!r.stdout.includes("age.aieras.cc") && !r.stdout.includes("pocketsflow"), "closed store: the offer must not link a closed checkout");
   }
 
   const withKit = spawnSync(process.execPath, [cli, "doctor", "--cwd", cwd], { encoding: "utf8", env: { ...process.env, AGENT_STACK_KIT: kitFixture } });
   assert.match(withKit.stdout, /Auto-fix: node .*scripts[\\/]fix\.mjs/);
-  assert.ok(!withKit.stdout.includes("pocketsflow"), "kit owners get the fix command, not the offer");
+  assert.ok(!withKit.stdout.includes("age.aieras.cc") && !withKit.stdout.includes("pocketsflow"), "kit owners get the fix command, not the offer");
 });
 
 test("cli doctor --json returns the machine-readable report and exits 1 only on errors", () => {
