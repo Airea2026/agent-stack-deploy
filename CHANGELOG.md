@@ -5,11 +5,23 @@ documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 SemVer. Dates are the UTC publication dates on npm. The paid Deploy Kit keeps its own record in
 `kit/CHANGELOG.md`.
 
-## [Unreleased]
+## [0.6.0] - 2027-01-02
+
+### Added
+- `scripts/newuser-sim.mjs` (`npm run test:newuser [-- --kit=<unzipped pack>]`): the release check
+  that runs only the documented commands from an empty folder with its own empty npm cache —
+  `npx agent-stack-deploy@0.6.0 --version / doctor / add filesystem --client=claude --set dirs=. /
+  verify filesystem --set dirs=. / doctor --live --report=diag.json`, then the pack's
+  `preflight.mjs --json`, `up.mjs --only=memory,context7 --cwd=<fresh dir> --yes` and
+  `doctor --live --json`. Inherited API keys are stripped; `--json`/`--save=<file>` export the
+  per-step timings; exit 1 on the first failed step.
 
 ### Changed
-- v0.6.0 is in progress with the storefront closed. The CLI stays installable from npm; no new
-  sales until the release gate and the buyer-value page are ready.
+- Storefront reopened with v0.6.0: `STORE_OPEN = true` — the after-value line, the kit offer and
+  the unknown-recipe hint link the store again with their neutral UTM tags and quote the real
+  prices (they pointed at the status page while sales were paused).
+- README: the Deploy Kit section states the terms (14-day refund, no questions asked; first
+  reply within 48 hours to a `support:` GitHub issue) and documents `npm run test:newuser`.
 
 ## [0.5.3] - 2027-01-02
 

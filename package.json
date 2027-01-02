@@ -1,6 +1,6 @@
 {
   "name": "agent-stack-deploy",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "One command to wire an MCP server into your client and smoke-test it. Zero dependencies. Also runs as an MCP server itself.",
   "license": "MIT",
   "type": "module",
@@ -24,7 +24,8 @@
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
     "pack": "node scripts/pack.mjs",
-    "time:onboarding": "node scripts/time-onboarding.mjs"
+    "time:onboarding": "node scripts/time-onboarding.mjs",
+    "test:newuser": "node scripts/newuser-sim.mjs"
   },
   "repository": {
     "type": "git",

@@ -151,12 +151,10 @@ if you want to stay inside it. Those four packages are also mid-transition from 
 
 ## Need the rest? Deploy Kit
 
-> **Sales of the paid kits are paused while v0.6 is finished** (audit: the deliverables did not
-> yet match the listings). The free CLI and starter recipes stay installable; what changed and
-> what is next: <https://airea2026.github.io/agent-stack-brief/updates.html?utm_source=github&utm_medium=referral&utm_campaign=agent-stack-brief&utm_content=deploy-kit-readme>
-
-The free npm package ships the six starter recipes and the diagnosis. The paid **Deploy Kit** is
-the done-for-you part:
+The free npm package ships the six starter recipes and the diagnosis. The paid **Deploy Kit** ($9)
+is the done-for-you part — with a **14-day refund, no questions asked**, and support through a
+public GitHub issue titled `support:` (first reply within 48 hours:
+<https://github.com/Airea2026/agent-stack-brief/issues/new?labels=support&title=support%3A%20>):
 
 - the five **integration recipes** — `postgres`, `slack`, `brave-search`, `firecrawl`,
   `mcp-remote` — which do not ship in this repository or in the npm package.
@@ -194,6 +192,10 @@ npm run pack    # builds dist/agent-stack-deploy-starter.zip (free starter only)
 # reproducible onboarding stopwatch (network; uses its own temp npm cache, not your global one).
 # From a clone, point --kit at an unzipped Deploy Kit; inside an unzipped pack, use --kit=. :
 npm run time:onboarding -- --repeats=3 --kit=<unzipped Deploy Kit root>
+
+# new-user simulation (network): an empty folder, only the documented commands — npx doctor /
+# add / verify / doctor --report, then (with --kit) the pack's preflight, up.mjs and doctor:
+npm run test:newuser -- --kit=<unzipped Deploy Kit root>
 ```
 
 `scripts/time-onboarding.mjs` times the same servers three ways — by hand (`npm view` → write

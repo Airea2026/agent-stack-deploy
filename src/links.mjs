@@ -12,8 +12,9 @@ export const STARTER_URL = "https://agent.pocketsflow.com/agent-stack-deploy-sta
 // Single switch for the paid storefront. While false, every store link the CLI would print is
 // replaced by the status page: a free user never lands on a closed checkout, and no price is
 // quoted for something that cannot be bought. Flip it in the same change that reopens the store
-// (brief repo: config.json -> storeStatus.open), then publish a new CLI version.
-export const STORE_OPEN = false;
+// (brief repo: config.json -> storeStatus.open), then publish a new CLI version. Store reopened
+// with v0.6.0 (2027-01-02).
+export const STORE_OPEN = true;
 
 export const UTM = {
   source: "npm",
