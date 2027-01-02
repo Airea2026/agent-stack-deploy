@@ -11,6 +11,17 @@ SemVer. Dates are the UTC publication dates on npm. The paid Deploy Kit keeps it
 - v0.6.0 is in progress with the storefront closed. The CLI stays installable from npm; no new
   sales until the release gate and the buyer-value page are ready.
 
+## [0.5.3] - 2027-01-02
+
+### Added
+- `scripts/time-onboarding.mjs` (`npm run time:onboarding`): reproducible stopwatch for onboarding.
+  It times the same servers three ways — by hand (`npm view` → write `.mcp.json` → handshake),
+  free CLI (`add` + `verify`), and the Deploy Kit's `up.mjs` one command — in fresh project
+  folders, each mode with its own empty npm cache (run 1 cold, runs 2–3 warm). `--kit=<root>`
+  enables the two kit modes; `--json` / `--save=<file>` export the samples. Needs network; never
+  touches your global npm cache. The numbers it produced on 2027-01-02 are published in the Deploy
+  Kit README and on the Deploy Kit page with their method and limits.
+
 ## [0.5.2] - 2027-01-02
 
 Found by a hostile re-check of what the CLI claims, against npm metadata and a second OS.

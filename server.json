@@ -3,7 +3,7 @@
   "name": "io.github.Airea2026/agent-stack-deploy",
   "title": "Agent Stack Deploy",
   "description": "Diagnose MCP configs free, then list, add and smoke-test MCP servers with a real handshake.",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "websiteUrl": "https://airea2026.github.io/agent-stack-brief/deploy-kit.html",
   "repository": {
     "url": "https://github.com/Airea2026/agent-stack-deploy",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "agent-stack-deploy",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "transport": {
         "type": "stdio"
       },

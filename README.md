@@ -190,7 +190,15 @@ never bundle upstream code. The kit scripts point the CLI at the kit folder with
 ```sh
 npm test        # unit tests, no network required
 npm run pack    # builds dist/agent-stack-deploy-starter.zip (free starter only)
+
+# reproducible onboarding stopwatch (network; uses its own temp npm cache, not your global one):
+npm run time:onboarding -- --repeats=3 --kit=<unzipped Deploy Kit root>
 ```
+
+`scripts/time-onboarding.mjs` times the same servers three ways — by hand (`npm view` → write
+`.mcp.json` → handshake), this CLI (`add` + `verify`), and the Deploy Kit's `up.mjs` — in fresh
+project folders with an empty npm cache for the cold run. The manual column assumes you already
+know the exact package, pinned version and flags, so treat it as a lower bound.
 
 Adding a recipe to the public package: drop a JSON file in `recipes/` with `tier: "free"` and a
 complete `credit` block (authors, license, repo). Pro recipes belong to the Deploy Kit and live
