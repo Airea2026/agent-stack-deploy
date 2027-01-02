@@ -51,6 +51,9 @@ const core = (prefix, tierFilter, extra = []) => {
     entry(`${prefix}/QUICKSTART.md`, read("QUICKSTART.md")),
     ...launchers.map((l) => entry(`${prefix}/${l.name}`, l.data)),
     ...readdirSync(path.join(root, "src")).map((f) => entry(`${prefix}/src/${f}`, read(`src/${f}`))),
+    // scripts/ ships with the pack so `npm run time:onboarding` (the published stopwatch) and the
+    // other package.json scripts work from the unzipped folder, not only from a git clone.
+    ...readdirSync(path.join(root, "scripts")).filter((f) => f.endsWith(".mjs")).map((f) => entry(`${prefix}/scripts/${f}`, read(`scripts/${f}`))),
     ...list.map((r) => entry(`${prefix}/recipes/${r.id}.json`, read(`recipes/${r.id}.json`))),
     ...extra,
   ];

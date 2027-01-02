@@ -191,7 +191,8 @@ never bundle upstream code. The kit scripts point the CLI at the kit folder with
 npm test        # unit tests, no network required
 npm run pack    # builds dist/agent-stack-deploy-starter.zip (free starter only)
 
-# reproducible onboarding stopwatch (network; uses its own temp npm cache, not your global one):
+# reproducible onboarding stopwatch (network; uses its own temp npm cache, not your global one).
+# From a clone, point --kit at an unzipped Deploy Kit; inside an unzipped pack, use --kit=. :
 npm run time:onboarding -- --repeats=3 --kit=<unzipped Deploy Kit root>
 ```
 
